@@ -1,19 +1,17 @@
 package src.network.components;
 
-import java.util.Arrays;
 import java.util.Random;
 
 import src.network.config.NetworkConfig;
 import src.network.data.DataSet;
 import src.network.persist.LayersSnapshot;
 import src.network.persist.NetworkSnapshot;
-import src.network.tracking.NetworkTracking;
-import src.network.util.NNMath;
+import src.network.stats.NetworkTracker;
 
 public class NeuralNetwork {
     String name;
     NetworkConfig config;
-    NetworkTracking track;
+    boolean isTrained;
 
     Layer[] hiddenLayers;
     Layer outputLayer;
@@ -23,7 +21,6 @@ public class NeuralNetwork {
     public NeuralNetwork(String name, NetworkConfig config) {
         this.name = name;
         this.config = config;
-        this.track = new NetworkTracking(config.outputSize());
 
         this.hiddenLayers = new Layer[config.hiddenLayerSizes().length];
         int prevLayerSize = config.inputSize();
@@ -33,63 +30,38 @@ public class NeuralNetwork {
         }
 
         this.outputLayer = new Layer(config.outputSize(), prevLayerSize, ActivFunction.SIGMOID);
+        this.isTrained = false;
     }
 
-    private double[] deprecated_feedForward(double[] input) {
-        double[] curr = {};
-        double[] prevOut = input;
-        for(int i=0; i<this.hiddenLayers.length; i++){
-            if(curr.length != this.hiddenLayers[i].size) curr = new double[this.hiddenLayers[i].size];
-            for(int j=0; j<this.hiddenLayers[i].size; j++){
-                curr[j] = NNMath.vDot(this.hiddenLayers[i].weights[j], prevOut);
-            }
-            this.hiddenLayers[i].activations = NNMath.sigmoid(NNMath.vAdd(curr, this.hiddenLayers[i].biases));
-            prevOut = this.hiddenLayers[i].activations;
-        }
-
-        if(curr.length != this.outputLayer.size) curr = new double[this.outputLayer.size];
-        for(int i=0; i<outputLayer.size; i++){
-            curr[i] = NNMath.vDot(this.outputLayer.weights[i], prevOut);
-        }
-        this.outputLayer.activations = NNMath.sigmoid(NNMath.vAdd(curr, this.outputLayer.biases));
-        return this.outputLayer.activations;
-    }
-
-    private double[] feedForward(double[] input) {
+    private static double[] feedForward(NeuralNetwork network, double[] input) {
         double[] prevActivs = input;
-        for(int i=0; i<this.hiddenLayers.length; i++) {
-            prevActivs = this.hiddenLayers[i].computeActivations(prevActivs);
+        for(int i=0; i<network.hiddenLayers.length; i++) {
+            prevActivs = network.hiddenLayers[i].computeActivations(prevActivs);
         }
-        return this.outputLayer.computeActivations(prevActivs);
+        return network.outputLayer.computeActivations(prevActivs);
     }
 
-    private void backPropagate(double[] input, double[] classLabels) {
+    private static void backPropagate(NeuralNetwork network, double[] input, double[] classLabels) {
         // Output layer
-        for(int i=0; i<this.outputLayer.size; i++){
-            this.outputLayer.errors[i] = (this.outputLayer.activations[i]-classLabels[i])*this.outputLayer.activations[i]*(1-this.outputLayer.activations[i]);
-            this.outputLayer.biasGrads[i] += this.outputLayer.errors[i];
-        }
-        
-        // print cost and error for debugging
-        if(this.config.debug()){
-            System.out.println("\n\t\t\tcost = " + computeCost(this.outputLayer.activations, classLabels) + "\n");
-            System.out.println("\t\t\td" + (this.hiddenLayers.length+1) + " = " + Arrays.toString(this.outputLayer.errors));
+        for(int i=0; i<network.outputLayer.size; i++){
+            network.outputLayer.errors[i] = (network.outputLayer.activations[i]-classLabels[i])*network.outputLayer.activations[i]*(1-network.outputLayer.activations[i]);
+            network.outputLayer.biasGrads[i] += network.outputLayer.errors[i];
         }
         
         // move backwards through each hidden layer from the output layer
-        Layer nextLayer = this.outputLayer;
-        for(int l=this.hiddenLayers.length-1; l>=0; l--){
-            for(int i=0; i<this.hiddenLayers[l].size; i++){
+        Layer nextLayer = network.outputLayer;
+        for(int l=network.hiddenLayers.length-1; l>=0; l--){
+            for(int i=0; i<network.hiddenLayers[l].size; i++){
                 double wtdSumErr = 0.f;
                 for(int j=0; j<nextLayer.errors.length; j++){
-                    nextLayer.weightGrads[j][i] += nextLayer.errors[j]*this.hiddenLayers[l].activations[i];
+                    nextLayer.weightGrads[j][i] += nextLayer.errors[j]*network.hiddenLayers[l].activations[i];
                     wtdSumErr += nextLayer.weights[j][i]*nextLayer.errors[j];
                 }
-                this.hiddenLayers[l].errors[i] = wtdSumErr*this.hiddenLayers[l].activations[i]*(1-this.hiddenLayers[l].activations[i]);
-                this.hiddenLayers[l].biasGrads[i] += this.hiddenLayers[l].errors[i];
+                network.hiddenLayers[l].errors[i] = wtdSumErr*network.hiddenLayers[l].activations[i]*(1-network.hiddenLayers[l].activations[i]);
+                network.hiddenLayers[l].biasGrads[i] += network.hiddenLayers[l].errors[i];
             }
-            if(this.config.debug()) System.out.println("\t\t\td" + (l+1) + " = " + Arrays.toString(this.hiddenLayers[l].errors));
-            nextLayer = this.hiddenLayers[l];
+                        
+            nextLayer = network.hiddenLayers[l];
         }
 
         // finally, move back through the 1st hidden layer to the input
@@ -98,130 +70,30 @@ public class NeuralNetwork {
         }
     }
 
-    private void train(DataSet dataset) {
-        int setSize = dataset.size();
-        Integer[] randIdxs = dataset.indices();
-        
-        for(int i=0; i<this.config.epochs(); i++){
-            shuffleArray(randIdxs);
-            clearPrevGrads();
-            if(this.config.trackOutput()){
-                this.track.clearEpochCounts();
-            }
-
-            for(int j=0; j<setSize;){
-                // verify there are enough inputs for next batch (skip if not full batch)
-                if((setSize-j) >= this.config.batchSize()){
-                    for(int k=0; k<this.config.batchSize(); j++, k++){
-                        if(this.config.debug()){
-                            System.out.println("\t\tTraining Case " + (k+1) + ":");
-                            System.out.println("\t\t\ta0 = " + Arrays.toString(dataset.inputs()[randIdxs[j]]));
-                            System.out.println("\t\t\t y = " + Arrays.toString(dataset.labels()[randIdxs[j]]) + "\n");
-                        }
-
-                        feedForward(dataset.inputs()[randIdxs[j]]);
-
-                        if(this.config.debug()){
-                            for(int l=0; l<this.hiddenLayers.length; l++){
-                                System.out.println("\t\t\ta" + (l+1) + " = " + Arrays.toString(this.hiddenLayers[l].activations));
-                            }
-                            System.out.println("\t\t\ta" + (this.hiddenLayers.length+1) + " = " + Arrays.toString(this.outputLayer.activations));
-                        }
-
-                        if(this.config.trackOutput()) updateOutputTracking(
-                                                            randIdxs[j],
-                                                            dataset.labels()[randIdxs[j]],
-                                                            this.outputLayer.activations);
-
-                        backPropagate(
-                                dataset.inputs()[randIdxs[j]], 
-                                dataset.labels()[randIdxs[j]]);
-                    }
-                    updateWeights(this.config.batchSize());
-
-                    if(this.config.debug()){
-                        System.out.println("\t Revised Weights");
-                        printWeights();
-                    }
-                }
-            }
-
-            // Print accuracy data per digit and overall accuracy for the current epoch
-            if(this.config.trackOutput()){
-                System.out.println(String.format("Epoch %d Accuracy:\n", (i+1)));
-                printClassifyAccuracy(this.track.epochActualCorrect(), this.track.epochExpectedCorrect());
-            }
-        }
-    }
+    /* TODO: Referenced in `train()` but not yet implemented */
+    private static void printClassifyAccuracy(int[] actualCorrect, int[] expectedCorrect) {}
 
     /* TODO: Referenced in `train()` but not yet implemented */
-    private void printClassifyAccuracy(int[] actualCorrect, int[] expectedCorrect) {}
+    private static void printWeights(NeuralNetwork network) {}
 
-    /* TODO: Referenced in `train()` but not yet implemented */
-    private void printWeights() {}
-
-    private void randomizeWeights() {
-        Random rand = new Random();
-        for(int l=0; l<this.hiddenLayers.length; l++){
-            for(int i=0; i<this.hiddenLayers[l].size; i++){
-                for(int j=0; j<this.hiddenLayers[l].prevLayerSize; j++) this.hiddenLayers[l].weights[i][j] = rand.nextDouble()*2-1;
-                this.hiddenLayers[l].biases[i] = rand.nextDouble()*2-1;
+    private static void updateWeightsFromGrads(NeuralNetwork network, int batchSize, double learnRate) {
+        double c = learnRate/(double)batchSize;
+        for(int l=0; l<network.hiddenLayers.length; l++){
+            for(int i=0; i<network.hiddenLayers[l].size; i++){
+                for(int j=0; j<network.hiddenLayers[l].prevLayerSize; j++) network.hiddenLayers[l].weights[i][j] -= c*network.hiddenLayers[l].weightGrads[i][j];
+                network.hiddenLayers[l].biases[i] -= c*network.hiddenLayers[l].biasGrads[i];
             }
         }
 
-        for(int i=0; i<this.outputLayer.size; i++){
-            for(int j=0; j<this.outputLayer.prevLayerSize; j++) this.outputLayer.weights[i][j] = rand.nextDouble()*2-1;
-            this.outputLayer.biases[i] = rand.nextDouble()*2-1;
+        for(int i=0; i<network.outputLayer.size; i++){
+            for(int j=0; j<network.outputLayer.prevLayerSize; j++) network.outputLayer.weights[i][j] -= c*network.outputLayer.weightGrads[i][j];
+            network.outputLayer.biases[i] -= c*network.outputLayer.biasGrads[i];
         }
     }
 
-    private void updateWeights(int batchSize) {
-        double c = this.config.learnRate()/(double)batchSize;
-        for(int l=0; l<this.hiddenLayers.length; l++){
-            for(int i=0; i<this.hiddenLayers[l].size; i++){
-                for(int j=0; j<this.hiddenLayers[l].prevLayerSize; j++) this.hiddenLayers[l].weights[i][j] -= c*this.hiddenLayers[l].weightGrads[i][j];
-                this.hiddenLayers[l].biases[i] -= c*this.hiddenLayers[l].biasGrads[i];
-            }
-        }
-
-        for(int i=0; i<this.outputLayer.size; i++){
-            for(int j=0; j<this.outputLayer.prevLayerSize; j++) this.outputLayer.weights[i][j] -= c*this.outputLayer.weightGrads[i][j];
-            this.outputLayer.biases[i] -= c*this.outputLayer.biasGrads[i];
-        }
-    }
-
-    private void clearPrevGrads() {
-        for(int l=0; l<this.hiddenLayers.length; l++) this.hiddenLayers[l].clearGrads();
-        this.outputLayer.clearGrads();
-    }
-
-    /**
-     * Shuffles contents of an array using Fisher-Yates algorithm
-     * @param <T>
-     * @param array
-     */
-    private static <T> void shuffleArray(T[] array) {
-        Random rand = new Random();
-
-        int j; 
-        T temp;
-        for(int i=array.length; i>0; i--) {
-            j = rand.nextInt(i+1);
-            temp = array[i];
-            array[i] = array[j];
-            array[j] = temp;
-        }
-    }
-
-    private void updateOutputTracking(int testCase, double[] label, double[] activations) {
-        int expected = classifyOutput(label);
-        int actual = classifyOutput(activations);
-        
-        if(actual == expected){
-            this.track.classifyCorrect(expected, actual);
-        } else {
-            this.track.classifyMiss(expected, actual, activations, testCase);
-        }
+    private static void clearCurrGrads(NeuralNetwork network) {
+        for(int l=0; l<network.hiddenLayers.length; l++) network.hiddenLayers[l].clearGrads();
+        network.outputLayer.clearGrads();
     }
 
     private static double computeCost(double[] activations, double[] label) {
@@ -238,6 +110,94 @@ public class NeuralNetwork {
         return pick;
     }
 
+
+
+
+    /* TODO: 
+        need to separate so that outermost `epoch` loop occurs in a `NetworkContainer` static method 
+        that calls `batchTrainNetworkOnDataset(...)` a number of times equaling `epochs` so that a tracker
+        can be returned each epoch, the stats can be printed to console from outside the network when desired
+        each epoch and can be collected to show trends without requiring the network be responsible for printing
+
+        User <--> CLI <--> NetworkContainer <--> NeuralNetwork/DataSets 
+        
+        NetworkContainer responsible for retrieving data from NeuralNetwork/DataSets + format into strings and returns string to CLI
+        CLI responsible for printing strings returned by NetworkContainer  
+    */
+    public static void batchTrainOnInputs(NeuralNetwork network,
+                                          int batchSize,
+                                          double learnRate, 
+                                          double[][] inputs, 
+                                          double[][] labels, 
+                                          int[] randIdxs, 
+                                          NetworkTracker tracker) {
+        for(int j=0; j < inputs.length;) {
+            // verify enough inputs for next batch (skip if not full batch)
+            if((inputs.length-j) >= batchSize){
+                for(int k=0; k < batchSize; j++, k++) {
+                    feedForward(network, inputs[randIdxs[j]]);
+                    
+                    if(tracker != null)
+                        trackOutput(tracker, 
+                                    randIdxs[j], 
+                                    labels[randIdxs[j]], 
+                                    network.outputLayer.activations);
+
+                    backPropagate(network, inputs[randIdxs[j]], labels[randIdxs[j]]);
+                }
+                updateWeightsFromGrads(network, batchSize, learnRate);
+            }
+        }
+    }
+
+    /* TODO: should be `testOnInputs(NeuralNetwork network, double[][] inputs, double[][] labels, NetworkTracker tracker)` */
+    public static void testOnInputs(NeuralNetwork network, DataSet dataset, NetworkTracker tracker) {
+        for(int j=0; j < dataset.size(); j++){
+            feedForward(network, dataset.inputs()[j]);
+            trackOutput(tracker, j, dataset.labels()[j], network.outputLayer.activations);
+        }
+    }
+
+
+
+
+    private static void trackOutput(NetworkTracker tracker, int caseIdx, double[] label, double[] activations) {
+        int expected = classifyOutput(label);
+        int actual = classifyOutput(activations);
+
+        if(actual == expected) {
+            tracker.countCorrect(expected);
+        } else {
+            tracker.countMiss(expected, actual, activations, caseIdx);
+        }
+    }
+
+
+
+
+    public void randomizeWeights() {
+        Random rand = new Random();
+        for(int l=0; l<this.hiddenLayers.length; l++){
+            for(int i=0; i<this.hiddenLayers[l].size; i++){
+                for(int j=0; j<this.hiddenLayers[l].prevLayerSize; j++) this.hiddenLayers[l].weights[i][j] = rand.nextDouble()*2-1;
+                this.hiddenLayers[l].biases[i] = rand.nextDouble()*2-1;
+            }
+        }
+
+        for(int i=0; i<this.outputLayer.size; i++){
+            for(int j=0; j<this.outputLayer.prevLayerSize; j++) this.outputLayer.weights[i][j] = rand.nextDouble()*2-1;
+            this.outputLayer.biases[i] = rand.nextDouble()*2-1;
+        }
+
+        this.isTrained = false;
+    }
+
+    public void resetAllGradients() {
+        for(int i=0; i < this.hiddenLayers.length; i++) this.hiddenLayers[i].clearGrads();
+        this.outputLayer.clearGrads();
+    }
+
+
     public String name() {return this.name;}
 
     public void changeName(String newName) {
@@ -248,6 +208,8 @@ public class NeuralNetwork {
 
     public int outputSize() {return this.config.outputSize();}
 
+    public boolean isTrained() {return this.isTrained;}
+
     /* TODO: not yet implemented */
     public void adjustInputSize(int newSize) {}
     
@@ -255,9 +217,15 @@ public class NeuralNetwork {
     public void adjustOutputSize(int newSize) {}
 
     public void saveNetwork(String filename) {
-        new NetworkSnapshot(this.name, this.config, this.hiddenLayers, this.outputLayer)
+        new NetworkSnapshot(this.name, 
+                            this.config, 
+                            this.hiddenLayers, 
+                            this.outputLayer, 
+                            this.isTrained)
                     .saveSnapshot(filename);
 
+        /* TODO: verify logic */
+        
         // checks for `$WORK_DIR/resources/networks/` directory and create if does not exist
         // then writes snapshot to disk in `/resources/networks/`
     }
@@ -268,7 +236,6 @@ public class NeuralNetwork {
         NetworkSnapshot snapshot = NetworkSnapshot.loadSnapshot(name);
         network.name = snapshot.name();
         network.config = snapshot.copyConfig();
-        network.track = new NetworkTracking(network.config.outputSize());
 
         LayersSnapshot layers = snapshot.layersSnapshot();
         network.hiddenLayers = layers.hiddenLayers();
