@@ -3,12 +3,12 @@ package src.network.components;
 import java.util.Random;
 
 import src.network.config.TrainingConfig;
-
 import src.network.config.TestingConfig;
 import src.network.data.DataSet;
 import src.network.data.DataSetType;
 import src.network.stats.NetworkTracker;
 import src.network.stats.NetworkTrainTracker;
+import src.network.training.ErrorGradients;
 
 public class NetworkContainer {
     NeuralNetwork network;
@@ -63,35 +63,63 @@ public class NetworkContainer {
             throw new UnknownError("testing dataset is null or not of type `TEST`");
 
         NetworkTracker tracker = new NetworkTracker(this.network.outputSize());
-        NeuralNetwork.testOnInputs(this.network, this.testingData, tracker);
+        // TODO: container should own everything, calling static feedForward method + additional testing logic
+        //NeuralNetwork.testOnInputs(this.network, this.testingData, tracker);
     }
 
-    public void performTrainingEpochs() {
+    public void performMiniBatchTraining() {
+        double[] activsOut;
+
         NetworkTracker tracker;
-        if(trainingConfig.trackEpochs())
+        ErrorGradients[] epochGrads;
+        if(this.trainingConfig.trackEpochs()) {
             tracker = new NetworkTrainTracker(network.outputSize(), trainingConfig.epochs());
-        else tracker = null;
-        
-        for(int epoch=0; epoch < trainingConfig.epochs(); epoch++) {
+            epochGrads = new ErrorGradients[this.trainingConfig.epochs()];
+        } else {
+            tracker = null;
+            epochGrads = null;
+        }
+
+        ErrorGradients grads = new ErrorGradients(this.network.config());
+
+        for(int epoch=0; epoch < this.trainingConfig.epochs(); epoch++) {
             randomizeIndices(this.trainingData.indices());
-            network.resetAllGradients();
             
             // track accuracy for final epoch unless already tracking training output
-            if(tracker == null && (epoch+1) == trainingConfig.epochs()) {
+            if(tracker == null && (epoch+1) == this.trainingConfig.epochs()) {
                 tracker = new NetworkTracker(network.outputSize());
             }
+            
+            for(int j=0; j < this.trainingData.inputs().length;) {
+                if((this.trainingData.inputs().length-j) >= this.trainingConfig.batchSize()) { // verify enough inputs for next batch (skip if not full batch)
+                    for(int k=0; k < this.trainingConfig.batchSize(); j++, k++) {
+                        activsOut = NeuralNetwork.feedForward(this.network, this.trainingData.inputs()[this.trainingData.indices()[j]]);
+                        
+                        if(tracker != null)
+                            tracker.trackOutput(this.trainingData.indices()[j], 
+                                                NeuralNetwork.classifyOutput(this.trainingData.labels()[this.trainingData.indices()[j]]), 
+                                                NeuralNetwork.classifyOutput(activsOut), 
+                                                activsOut);
+    
+                        NeuralNetwork.backPropagate(this.network, 
+                                                    this.trainingData.inputs()[this.trainingData.indices()[j]], 
+                                                    this.trainingData.labels()[this.trainingData.indices()[j]], 
+                                                    grads);
+                    }
+                    /* TODO need to finish remainder of mini batch sgd train alg after updating weights*/
+                    //updateWeightsAndBiases(network, batchSize, learnRate);
+                }
+            }
 
-            NeuralNetwork.batchTrainOnInputs(this.network,
-                                             this.trainingConfig.batchSize(), 
-                                             this.trainingConfig.learnRate(), 
-                                             this.trainingData.inputs(), 
-                                             this.trainingData.labels(), 
-                                             this.trainingData.indices(), 
-                                             tracker);
+            if(this.trainingConfig.trackEpochs()) {
+                if(tracker instanceof NetworkTrainTracker trainTracker)
+                    trainTracker.endCurrEpoch();
 
-            if(tracker instanceof NetworkTrainTracker trainTracker)
-                trainTracker.endCurrEpoch();
+                epochGrads[epoch] = grads;
+                grads = new ErrorGradients(this.network.config());
+            } else grads.clear();
         }
+
 
     }
 

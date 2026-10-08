@@ -18,13 +18,13 @@ public class NetworkTrainTracker extends NetworkTracker {
     }
 
     @Override 
-    public void countMiss(int expectedIdx, int actualIdx, double[] activations, int caseIdx) {
-        super.countMiss(expectedIdx, actualIdx, activations, caseIdx);
+    protected void countMiss(int caseId, int expectedIdx, int actualIdx, double[] activations) {
+        super.countMiss(caseId, expectedIdx, actualIdx, activations);
         this.epochsExpectedCorrect[this.epoch][expectedIdx] += 1;
     }
     
     @Override
-    public void countCorrect(int correctIdx) {
+    protected void countCorrect(int correctIdx) {
         super.countCorrect(correctIdx);
         this.epochsExpectedCorrect[this.epoch][correctIdx] += 1;
         this.epochsActualCorrect[this.epoch][correctIdx] += 1;

@@ -16,14 +16,22 @@ public class NetworkTracker {
         this.misclassCases = new ArrayList<>();
     }
 
-    public void countMiss(int expectedIdx, int actualIdx, double[] activations, int caseIdx) {
+    protected void countMiss(int caseId, int expectedIdx, int actualIdx, double[] activations) {
         this.totalExpectedCorrect[expectedIdx] += 1;
-        this.misclassCases.add(new Misclassification(caseIdx, activations.clone()));
+        this.misclassCases.add(new Misclassification(caseId, activations.clone()));
     }
 
-    public void countCorrect(int correctIdx) {
+    protected void countCorrect(int correctIdx) {
         this.totalExpectedCorrect[correctIdx] += 1;
         this.totalActualCorrect[correctIdx] += 1;
+    }
+
+    public void trackOutput(int caseId, int expectedIdx, int actualIdx, double[] activsOut) {
+        if(actualIdx == expectedIdx) {
+            this.countCorrect(expectedIdx);
+        } else {
+            this.countMiss(caseId, expectedIdx, actualIdx, activsOut);
+        }
     }
 
     public void clear() {
