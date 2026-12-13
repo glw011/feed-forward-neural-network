@@ -70,10 +70,22 @@ public final class HomeScreen implements Screen {
         column.add(Ui.subheading(m.get("home.recent")), c);
         c.insets = new Insets(0, 0, 6, 0);
         column.add(recent, c);
+        JButton settings = new JButton(m.get("home.settings"));
+        settings.setToolTipText(m.get("home.settings.tip"));
+        settings.addActionListener(e -> ctx.navigator().show(SettingsScreen.ID));
+        JButton about = new JButton(m.get("home.about"));
+        about.setToolTipText(m.get("home.about.tip"));
+        about.addActionListener(e -> ctx.navigator().show(AboutScreen.ID));
+        JPanel more = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        more.add(help);
+        more.add(javax.swing.Box.createHorizontalStrut(8));
+        more.add(settings);
+        more.add(javax.swing.Box.createHorizontalStrut(8));
+        more.add(about);
         c.insets = new Insets(24, 0, 0, 0);
         c.fill = GridBagConstraints.NONE;
         c.anchor = GridBagConstraints.WEST;
-        column.add(help, c);
+        column.add(more, c);
 
         panel.add(column, new GridBagConstraints());
     }

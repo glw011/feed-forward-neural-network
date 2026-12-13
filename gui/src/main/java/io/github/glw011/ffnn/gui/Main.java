@@ -46,10 +46,18 @@ public final class Main {
 
         SwingUtilities.invokeLater(() -> {
             Appearance.apply(prefs);
-            AppContext context = AppContext.create(config, prefs, workspace, messages);
-            context.errors().installUncaughtExceptionHandler();
-            new MainFrame(context).setVisible(true);
+            Appearance.follow(prefs); // once per run, not per window: Move workspace opens a new window
+            openWindow(config, prefs, workspace, messages);
         });
+    }
+
+    /** Builds everything that depends on the workspace and shows the main window (on the UI thread). */
+    public static MainFrame openWindow(AppConfig config, AppPreferences prefs, Workspace workspace, Messages messages) {
+        AppContext context = AppContext.create(config, prefs, workspace, messages);
+        context.errors().installUncaughtExceptionHandler();
+        MainFrame frame = new MainFrame(context);
+        frame.setVisible(true);
+        return frame;
     }
 
     /** The workspace from preferences, falling back to the default location; null if neither works. */
