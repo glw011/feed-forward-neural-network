@@ -3,6 +3,8 @@ package io.github.glw011.ffnn.app.experiment;
 import java.time.Clock;
 import java.util.Objects;
 
+import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetSamples;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.document.WeightsOrigin;
@@ -50,6 +52,20 @@ public final class TestService {
             throw new IllegalStateException("Train the network before testing it.");
         }
         return new Request(doc.network(), doc.weightsOrigin(), doc.settingsOfCurrentWeights(), test, testDatasetName);
+    }
+
+    /**
+     * A test of {@code doc} on {@code data}'s test set, as a task; the data is loaded when it runs.
+     * Call on the UI thread; record the result with {@code doc.recordTest(...)} on the UI thread.
+     *
+     * @throws IllegalStateException if the network has no learned weights yet
+     */
+    public Task<Progress, TestRecord> task(NetworkDocument doc, DatasetOption data) {
+        if (!doc.status().hasLearnedWeights()) throw new IllegalStateException("Train the network before testing it.");
+        Network network = doc.network();
+        WeightsOrigin origin = doc.weightsOrigin();
+        TrainingSettings used = doc.settingsOfCurrentWeights();
+        return ctx -> task(new Request(network, origin, used, new DatasetSamples(data.test().get()), data.testName())).run(ctx);
     }
 
     /** The test as a task. Record the result with {@code doc.recordTest(...)} on the UI thread. */
