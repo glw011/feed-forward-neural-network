@@ -40,6 +40,19 @@ jobs:
         shell: bash
         run: ./gradlew build --stacktrace
 
+      # The runnable jar (one file, needs Java 21 installed): download it from the run's Artifacts.
+      - name: Runnable jar
+        if: matrix.os == 'ubuntu-latest'
+        run: ./gradlew :gui:fatJar --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: runnable-jar
+          path: gui/build/dist/*.jar
+          if-no-files-found: error
+          retention-days: 30
+
   slow-tests:
     name: slow tests (full MNIST training)
     runs-on: ubuntu-latest
