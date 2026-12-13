@@ -25,7 +25,8 @@ subprojects {
         "testRuntimeOnly"(catalog.junit.platform.launcher)
     }
 
-    tasks.withType<Test>().configureEach {
-        useJUnitPlatform()
+    // `test` runs everything except tests tagged "slow" (see the slowTest task added in #12).
+    tasks.named<Test>("test") {
+        useJUnitPlatform { excludeTags("slow") }
     }
 }
