@@ -40,8 +40,8 @@ public final class Trainer {
      */
     public List<EpochMetrics> train(Network network, Samples samples, TrainingSettings settings, long seed,
                                     TrainingListener listener, CancellationToken token) {
-        if (samples.inputs()[0].length != network.structure().inputSize()
-                || samples.targets()[0].length != network.structure().outputSize()) {
+        if (samples.inputSize() != network.structure().inputSize()
+                || samples.classCount() != network.structure().outputSize()) {
             throw new IllegalArgumentException("Samples don't match network " + network.structure().describe());
         }
         RandomGenerator rng = Rng.create(seed);
@@ -52,6 +52,8 @@ public final class Trainer {
         int n = samples.size();
         int batchSize = Math.min(settings.batchSize(), n);
         int batchCount = (n + batchSize - 1) / batchSize;
+        double[] input = new double[samples.inputSize()];
+        double[] target = new double[samples.classCount()];
         int[] order = new int[n];
         for (int i = 0; i < n; i++) order[i] = i;
 
@@ -69,10 +71,13 @@ public final class Trainer {
                 double batchLoss = 0.0;
                 for (int k = from; k < to; k++) {
                     int idx = order[k];
-                    double[] target = samples.targets()[idx];
-                    double[] output = backprop.accumulate(samples.inputs()[idx], target, grads);
+                    int label = samples.label(idx);
+                    samples.copyInput(idx, input);
+                    target[label] = 1.0;
+                    double[] output = backprop.accumulate(input, target, grads);
                     batchLoss += network.loss().value(output, target);
-                    if (Prediction.argmax(output) == Prediction.argmax(target)) correct++;
+                    target[label] = 0.0;
+                    if (Prediction.argmax(output) == label) correct++;
                 }
                 if (!Double.isFinite(batchLoss)) throw new TrainingUnstableException(epoch);
                 lossSum += batchLoss;

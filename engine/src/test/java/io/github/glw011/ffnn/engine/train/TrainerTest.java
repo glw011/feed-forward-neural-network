@@ -27,7 +27,7 @@ class TrainerTest {
                 t[c * 4 + k][label[k]] = 1.0;
             }
         }
-        return new Samples(x, t);
+        return Samples.of(x, t);
     }
 
     @Test

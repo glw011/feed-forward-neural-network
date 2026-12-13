@@ -1,25 +1,30 @@
 package io.github.glw011.ffnn.engine.train;
 
-import java.util.Objects;
-
 /**
- * Labelled examples in the form the engine works with.
- *
- * @param inputs  {@code [sample][input]}
- * @param targets {@code [sample][class]}, one-hot
+ * Labelled examples for training or testing. An interface rather than arrays so large datasets can
+ * keep compact storage (e.g. MNIST pixels as bytes) and hand the engine one normalized sample at a time.
  */
-public record Samples(double[][] inputs, double[][] targets) {
+public interface Samples {
 
-    public Samples {
-        Objects.requireNonNull(inputs, "inputs");
-        Objects.requireNonNull(targets, "targets");
-        if (inputs.length != targets.length) {
-            throw new IllegalArgumentException(inputs.length + " inputs but " + targets.length + " targets");
-        }
-        if (inputs.length == 0) throw new IllegalArgumentException("At least one sample is required");
-    }
+    int size();
 
-    public int size() {
-        return inputs.length;
+    int inputSize();
+
+    int classCount();
+
+    /** Writes sample {@code i}'s inputs into {@code dest} (length {@link #inputSize()}). */
+    void copyInput(int i, double[] dest);
+
+    /** Sample {@code i}'s class, {@code 0 <= label < classCount()}. */
+    int label(int i);
+
+    /**
+     * Samples backed by plain arrays.
+     *
+     * @param inputs  {@code [sample][input]}
+     * @param targets {@code [sample][class]}, one-hot
+     */
+    static Samples of(double[][] inputs, double[][] targets) {
+        return new ArraySamples(inputs, targets);
     }
 }

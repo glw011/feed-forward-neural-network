@@ -35,7 +35,7 @@ public final class Evaluator {
     public static TestResult evaluate(Network network, Samples samples, ProgressListener listener,
                                       CancellationToken token) {
         int classes = network.structure().outputSize();
-        if (samples.targets()[0].length != classes || samples.inputs()[0].length != network.structure().inputSize()) {
+        if (samples.classCount() != classes || samples.inputSize() != network.structure().inputSize()) {
             throw new IllegalArgumentException("Samples don't match network " + network.structure().describe());
         }
         int n = samples.size();
@@ -43,15 +43,17 @@ public final class Evaluator {
         int[] perClassCorrect = new int[classes];
         int[][] confusion = new int[classes][classes];
         List<Misclassification> wrong = new ArrayList<>();
+        double[] input = new double[samples.inputSize()];
 
         for (int i = 0; i < n; i++) {
             if (i % PROGRESS_INTERVAL == 0) {
                 token.throwIfCancelled();
                 listener.onProgress(i, n);
             }
-            double[] output = network.forward(samples.inputs()[i]);
+            samples.copyInput(i, input);
+            double[] output = network.forward(input);
             int predicted = Prediction.argmax(output);
-            int actual = Prediction.argmax(samples.targets()[i]);
+            int actual = samples.label(i);
             perClassTotal[actual]++;
             confusion[actual][predicted]++;
             if (predicted == actual) {

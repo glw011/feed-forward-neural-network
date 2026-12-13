@@ -98,8 +98,9 @@ feed-forward-neural-network/
 | `Evaluator` | Runs the network over inputs and labels to produce a `TestResult` (per-class counts, confusion matrix, misclassifications). |
 | `GradientCheck` | Test utility that compares backprop with finite differences (EN-6). |
 
-The engine works on plain `double[][]` inputs and labels plus an `int[]` index array, so it does not
-depend on the `data` module. Batching and shuffling use per-run `java.util.random.RandomGenerator`
+The engine reads data through a small `Samples` interface (`size`, `copyInput(i, buffer)`, `label(i)`),
+so it does not depend on the `data` module. Datasets can keep compact storage (MNIST pixels as bytes,
+about 55 MB instead of about 440 MB as doubles) and are normalized one sample at a time. Batching and shuffling use per-run `java.util.random.RandomGenerator`
 instances derived from the seed.
 
 ### 4.2 `data`

@@ -44,7 +44,7 @@ class EvaluatorTest {
         };
         double[][] t = {oneHot(0), oneHot(1), oneHot(0), oneHot(0), oneHot(2)};
         // sample 2: true label is 0 but input points at 2
-        TestResult r = Evaluator.evaluate(identityNetwork(), new Samples(x, t));
+        TestResult r = Evaluator.evaluate(identityNetwork(), Samples.of(x, t));
 
         assertThat(r.total()).isEqualTo(5);
         assertThat(r.correct()).isEqualTo(3);
@@ -67,7 +67,7 @@ class EvaluatorTest {
 
     @Test
     void classWithNoSamplesHasNaNAccuracy() {
-        TestResult r = Evaluator.evaluate(identityNetwork(), new Samples(new double[][] {{1, 0, 0}}, new double[][] {oneHot(0)}));
+        TestResult r = Evaluator.evaluate(identityNetwork(), Samples.of(new double[][] {{1, 0, 0}}, new double[][] {oneHot(0)}));
         assertThat(r.classAccuracy(1)).isNaN();
     }
 
@@ -77,7 +77,7 @@ class EvaluatorTest {
         double[][] x = new double[n][];
         double[][] t = new double[n][];
         for (int i = 0; i < n; i++) { x[i] = new double[] {1, 0, 0}; t[i] = oneHot(0); }
-        Samples s = new Samples(x, t);
+        Samples s = Samples.of(x, t);
 
         List<Integer> progress = new ArrayList<>();
         Evaluator.evaluate(identityNetwork(), s, (done, total) -> progress.add(done), CancellationToken.NONE);
@@ -92,6 +92,6 @@ class EvaluatorTest {
     @Test
     void rejectsMismatchedSamples() {
         assertThatThrownBy(() -> Evaluator.evaluate(identityNetwork(),
-                new Samples(new double[][] {{1, 0}}, new double[][] {oneHot(0)}))).hasMessageContaining("don't match");
+                Samples.of(new double[][] {{1, 0}}, new double[][] {oneHot(0)}))).hasMessageContaining("don't match");
     }
 }
