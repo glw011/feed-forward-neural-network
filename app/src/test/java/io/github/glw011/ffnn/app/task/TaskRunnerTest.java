@@ -91,4 +91,22 @@ class TaskRunnerTest {
         runner.submit(ctx -> "third", third);
         assertThat(third.await()).isEqualTo("success");
     }
+
+    @Test
+    void progressIsThrottledButTheLastEventAlwaysArrives() throws Exception {
+        long[] clock = {0};
+        try (TaskRunner throttled = new TaskRunner(Runnable::run, 100, () -> clock[0])) {
+            Recorder<Integer, String> rec = new Recorder<>();
+            throttled.submit(ctx -> {
+                for (int i = 1; i <= 10; i++) {
+                    ctx.progress(i);
+                    clock[0] += 30_000_000L; // 30 ms per event
+                }
+                return "done";
+            }, rec);
+            assertThat(rec.await()).isEqualTo("success");
+            // sent at 0, 120, 240 ms (events 1, 5, 9); event 10 is held and delivered before finishing
+            assertThat(rec.progress).containsExactly(1, 5, 9, 10);
+        }
+    }
 }

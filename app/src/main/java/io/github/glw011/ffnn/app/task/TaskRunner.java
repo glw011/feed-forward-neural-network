@@ -5,6 +5,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.LongSupplier;
 
 import io.github.glw011.ffnn.engine.core.CancellationToken;
 import io.github.glw011.ffnn.engine.core.CancelledException;
@@ -21,9 +22,27 @@ public final class TaskRunner implements AutoCloseable {
     private final ExecutorService worker;
     private final Executor callbacks;
     private final AtomicReference<TaskHandle> current = new AtomicReference<>();
+    private final long minProgressNanos;
+    private final LongSupplier nanoTime;
 
+    /** A runner that delivers every progress event. */
     public TaskRunner(Executor callbacks) {
+        this(callbacks, 0);
+    }
+
+    /**
+     * A runner that delivers at most one progress event per {@code minProgressMillis} (the GUI uses
+     * 100 ms, about 10 a second). Skipped events are dropped, except that the latest one is always
+     * delivered before the task finishes.
+     */
+    public TaskRunner(Executor callbacks, long minProgressMillis) {
+        this(callbacks, minProgressMillis, System::nanoTime);
+    }
+
+    TaskRunner(Executor callbacks, long minProgressMillis, LongSupplier nanoTime) {
         this.callbacks = callbacks;
+        this.minProgressNanos = minProgressMillis * 1_000_000L;
+        this.nanoTime = nanoTime;
         this.worker = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "task-runner");
             t.setDaemon(true);
@@ -50,9 +69,22 @@ public final class TaskRunner implements AutoCloseable {
         if (previous != null && !previous.isDone()) throw new TaskBusyException();
         if (!current.compareAndSet(previous, handle)) throw new TaskBusyException();
 
+        AtomicReference<P> held = new AtomicReference<>();
         TaskContext<P> context = new TaskContext<>() {
+            private long lastSent = Long.MIN_VALUE;
+
             @Override public CancellationToken token() { return token; }
-            @Override public void progress(P event) { callbacks.execute(() -> listener.onProgress(event)); }
+
+            @Override public void progress(P event) {
+                long now = nanoTime.getAsLong();
+                if (minProgressNanos == 0 || lastSent == Long.MIN_VALUE || now - lastSent >= minProgressNanos) {
+                    lastSent = now;
+                    held.set(null);
+                    callbacks.execute(() -> listener.onProgress(event));
+                } else {
+                    held.set(event);
+                }
+            }
         };
         worker.execute(() -> {
             Runnable finish;
@@ -64,6 +96,8 @@ public final class TaskRunner implements AutoCloseable {
             } catch (Throwable e) {
                 finish = () -> listener.onFailure(e);
             }
+            P last = held.getAndSet(null);
+            if (last != null) callbacks.execute(() -> listener.onProgress(last));
             handle.markDone();
             callbacks.execute(finish);
         });
