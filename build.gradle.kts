@@ -1,0 +1,31 @@
+// Shared configuration for every module. Module-specific dependencies live in each
+// module's own build.gradle.kts.
+val catalog = libs
+
+allprojects {
+    group = "io.github.glw011.ffnn"
+    version = "0.1.0-SNAPSHOT"
+}
+
+subprojects {
+    apply(plugin = "java-library")
+
+    extensions.configure<JavaPluginExtension> {
+        toolchain { languageVersion = JavaLanguageVersion.of(21) }
+    }
+
+    tasks.withType<JavaCompile>().configureEach {
+        options.encoding = "UTF-8"
+    }
+
+    dependencies {
+        "testImplementation"(platform(catalog.junit.bom))
+        "testImplementation"(catalog.junit.jupiter)
+        "testImplementation"(catalog.assertj)
+        "testRuntimeOnly"(catalog.junit.platform.launcher)
+    }
+
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
+    }
+}
