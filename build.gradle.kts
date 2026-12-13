@@ -1,10 +1,17 @@
 // Shared configuration for every module. Module-specific dependencies live in each
 // module's own build.gradle.kts.
+import java.util.Properties
+
 val catalog = libs
+
+// The app version (and name/id) live in one file: app/src/main/resources/app.properties.
+val appProperties = Properties().apply {
+    file("app/src/main/resources/app.properties").reader(Charsets.UTF_8).use { load(it) }
+}
 
 allprojects {
     group = "io.github.glw011.ffnn"
-    version = "0.1.0-SNAPSHOT"
+    version = appProperties.getProperty("app.version")
 }
 
 subprojects {
