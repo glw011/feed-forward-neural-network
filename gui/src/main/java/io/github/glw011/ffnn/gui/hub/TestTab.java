@@ -33,6 +33,7 @@ import io.github.glw011.ffnn.app.task.TaskBusyException;
 import io.github.glw011.ffnn.app.task.TaskListener;
 import io.github.glw011.ffnn.engine.eval.TestResult;
 import io.github.glw011.ffnn.gui.AppContext;
+import io.github.glw011.ffnn.gui.digits.DigitViewer;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
 import io.github.glw011.ffnn.gui.support.Ui;
@@ -113,9 +114,17 @@ public final class TestTab implements HubTab {
         export.setToolTipText(m.get("test.export.tip"));
         exportFlow = new ExportFlow(ctx);
         export.addActionListener(e -> exportDetails());
+        JButton viewMistakes = new JButton(m.get("test.viewMistakes"));
+        viewMistakes.setToolTipText(m.get("test.viewMistakes.tip"));
+        viewMistakes.addActionListener(e -> {
+            if (hub.doc() != null && shown != null) DigitViewer.open(panel, m, hub.doc(), shown);
+        });
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        actions.add(viewMistakes);
+        actions.add(export);
         c.fill = GridBagConstraints.NONE;
         c.insets = new Insets(4, 0, 4, 0);
-        summary.add(export, c);
+        summary.add(actions, c);
         when.putClientProperty(FlatClientProperties.STYLE, "foreground: $Label.disabledForeground");
 
         JTable digits = new JTable(table);
