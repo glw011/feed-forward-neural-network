@@ -26,6 +26,8 @@ import io.github.glw011.ffnn.app.data.DatasetOption;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.experiment.TestService;
+import io.github.glw011.ffnn.app.export.ExportSource;
+import io.github.glw011.ffnn.app.export.TestDetailsExporter;
 import io.github.glw011.ffnn.app.results.AppendStatus;
 import io.github.glw011.ffnn.app.task.TaskBusyException;
 import io.github.glw011.ffnn.app.task.TaskListener;
@@ -54,8 +56,11 @@ public final class TestTab implements HubTab {
     private final AccuracyBars bars = new AccuracyBars();
     private final PerDigitModel table;
     private final JPanel results = new JPanel(new BorderLayout(Ui.GAP, Ui.GAP));
+    private final JButton export;
+    private final ExportFlow exportFlow;
     private JScrollPane scroll;
     private boolean running;
+    private TestRecord shown;
 
     public TestTab(HubContext hub) {
         this.hub = hub;
@@ -104,6 +109,13 @@ public final class TestTab implements HubTab {
         counts.putClientProperty(FlatClientProperties.STYLE_CLASS, "h3");
         summary.add(counts, c);
         summary.add(when, c);
+        export = new JButton(m.get("test.export"));
+        export.setToolTipText(m.get("test.export.tip"));
+        exportFlow = new ExportFlow(ctx);
+        export.addActionListener(e -> exportDetails());
+        c.fill = GridBagConstraints.NONE;
+        c.insets = new Insets(4, 0, 4, 0);
+        summary.add(export, c);
         when.putClientProperty(FlatClientProperties.STYLE, "foreground: $Label.disabledForeground");
 
         JTable digits = new JTable(table);
@@ -143,7 +155,10 @@ public final class TestTab implements HubTab {
         if (running) return;
         Optional<TestRecord> current = doc.currentScore();
         if (current.isPresent()) show(current.get());
-        else results.setVisible(false);
+        else {
+            shown = null;
+            results.setVisible(false);
+        }
     }
 
     private void runTest() {
@@ -194,7 +209,15 @@ public final class TestTab implements HubTab {
         progress.setVisible(false);
     }
 
+    private void exportDetails() {
+        NetworkDocument doc = hub.doc();
+        if (doc == null || shown == null) return;
+        ExportSource source = new ExportSource(doc.name(), shown, null);
+        ctx.exporters().find(TestDetailsExporter.ID).ifPresent(e -> exportFlow.export(panel, e, source));
+    }
+
     private void show(TestRecord record) {
+        shown = record;
         TestResult r = record.result();
         headline.setText(m.get("test.headline", Format.percent(r.accuracy())));
         counts.setText(m.get("test.counts", Format.number(r.correct()), Format.number(r.total()), Format.number(r.incorrect())));

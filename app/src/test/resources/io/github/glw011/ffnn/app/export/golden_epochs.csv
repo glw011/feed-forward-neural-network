@@ -1,0 +1,4 @@
+epoch,train_loss,train_accuracy_pct,test_accuracy_pct,seconds
+1,0.4123,88.12,91.05,1.23
+2,0.2000,93.00,,1.10
+3,0.1568,95.56,96.12,1.17
