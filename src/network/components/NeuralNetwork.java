@@ -2,13 +2,13 @@ package src.network.components;
 
 import java.util.Random;
 
+import src.network.components.activations.ActivFunType;
 import src.network.config.NetworkConfig;
 import src.network.data.DataSet;
 import src.network.persist.LayersSnapshot;
 import src.network.persist.NetworkSnapshot;
-import src.network.stats.NetworkTracker;
-import src.network.training.ErrorGradients;
-import src.network.training.LayerErrGrads;
+import src.network.training.Gradients;
+import src.network.training.LayerGrads;
 
 public class NeuralNetwork {
     String name;
@@ -28,53 +28,68 @@ public class NeuralNetwork {
         int prevLayerSize = config.inputSize();
         
         for(int i=0; i < config.hiddenLayerSizes().length; i++) {
-            this.hiddenLayers[i] = new Layer(config.hiddenLayerSizes()[i], prevLayerSize, ActivFunction.RELU);
+            this.hiddenLayers[i] = new Layer(config.hiddenLayerSizes()[i], prevLayerSize, ActivFunType.RELU);
             prevLayerSize = config.hiddenLayerSizes()[i];
         }
 
-        this.outputLayer = new Layer(config.outputSize(), prevLayerSize, ActivFunction.SIGMOID);
+        this.outputLayer = new Layer(config.outputSize(), prevLayerSize, ActivFunType.SIGMOID);
         this.isTrained = false;
     }
 
     public static double[] feedForward(NeuralNetwork network, double[] input) {
         double[] prevActivs = input;
-        for(int i=0; i<network.hiddenLayers.length; i++) {
+        for(int i=0; i < network.hiddenLayers.length; i++) {
             prevActivs = network.hiddenLayers[i].computeActivations(prevActivs);
         }
+
         return network.outputLayer.computeActivations(prevActivs);
     }
 
-    public static void backPropagate(NeuralNetwork network, double[] input, double[] target, ErrorGradients grads) {
+    public static double[][] batchFeedForward(NeuralNetwork network, double[][] batchInputs) {
+        double[] prevActivs;
+        double[][] batchOuts = new double[batchInputs.length][network.outputSize()];
+        for(int i = 0; i < batchInputs.length; i++) {
+            prevActivs = batchInputs[i];
+            for(int j=0; j < network.hiddenLayers.length; j++) {
+                prevActivs = network.hiddenLayers[j].computeActivations(prevActivs);
+            }
+            batchOuts[i] = network.outputLayer.computeActivations(prevActivs);            
+        }
+
+        return batchOuts;
+    }
+
+    public static void backPropagate(NeuralNetwork network, double[] input, double[] target, Gradients grads) {
         for(int i=0; i < network.outputLayer.size(); i++) {
-            grads.toOutputLayer().errors()[i] = network.lossDerivative(network.outputLayer.activations()[i], target[i]) 
-                                                    * network.outputLayer.activFunDerivative(network.outputLayer.activations[i]);
-            grads.toOutputLayer().bias()[i] += grads.toOutputLayer().errors()[i];
+            grads.toOutLayer().errors()[i] = network.lossDerivative(network.outputLayer.activations()[i], target[i]) 
+                                                    * network.outputLayer.activationDerivativeVal(network.outputLayer.activations[i]);
+            grads.toOutLayer().bias()[i] += grads.toOutLayer().errors()[i];
         }
 
         double errSum;
-        Layer nextLayer = network.outputLayer;
-        LayerErrGrads nextLayerErrGrads = grads.toOutputLayer();
+        Layer outLayer = network.outputLayer;
+        LayerGrads lossGrads = grads.toOutLayer();
         for(int i=network.hiddenLayers.length-1; i >= 0; i--) {
 
             for(int j=0; j < network.hiddenLayers[i].size(); j++) {
                 errSum = 0.f;
 
-                for(int k=0; k < nextLayer.size(); k++) {
-                    nextLayerErrGrads.weights()[k][j] += network.hiddenLayers[i].activations()[j] * nextLayerErrGrads.errors()[k];
-                    errSum += nextLayer.weights()[k][j] * nextLayerErrGrads.errors()[k];
+                for(int k=0; k < outLayer.size(); k++) {
+                    lossGrads.weights()[k][j] += network.hiddenLayers[i].activations()[j] * lossGrads.errors()[k];
+                    errSum += outLayer.weights()[k][j] * lossGrads.errors()[k];
                 }
 
-                grads.toHiddenLayer()[i].errors()[j] = errSum * network.hiddenLayers[i].activFunDerivative(network.hiddenLayers[i].activations()[j]);
-                grads.toHiddenLayer()[i].bias()[j] += grads.toHiddenLayer()[i].errors()[j];
+                grads.toHidLayer()[i].errors()[j] = errSum * network.hiddenLayers[i].activationDerivativeVal(network.hiddenLayers[i].activations()[j]);
+                grads.toHidLayer()[i].bias()[j] += grads.toHidLayer()[i].errors()[j];
             }
-            nextLayerErrGrads = grads.toHiddenLayer()[i];
-            nextLayer = network.hiddenLayers[i];
+            lossGrads = grads.toHidLayer()[i];
+            outLayer = network.hiddenLayers[i];
         }
 
 
         for(int j=0; j < input.length; j++) {
-            for(int k=0; k < nextLayer.size(); k++) {
-                nextLayerErrGrads.weights()[k][j] += input[j] * nextLayerErrGrads.errors()[k];
+            for(int k=0; k < outLayer.size(); k++) {
+                lossGrads.weights()[k][j] += input[j] * lossGrads.errors()[k];
             }
         }
     }
@@ -143,12 +158,12 @@ public class NeuralNetwork {
     */
 
     /* TODO need to verify */
-    private static void updateWeightsAndBiases(NeuralNetwork network, ErrorGradients grads, int batchSize, double learnRate) {
+    private static void updateWeightsAndBiases(NeuralNetwork network, Gradients grads, int batchSize, double learnRate) {
         double c = learnRate / (double) batchSize;
         for(int i=0; i < network.hiddenLayers.length; i++) {
             for(int j=0; j < network.hiddenLayers[i].size(); j++) {
                 for(int k=0; k < network.hiddenLayers[i].prevLayerSize(); k++)
-                    network.hiddenLayers[i].weights[j][k] -= c * grads.toHiddenLayer()[i].bias()[j];
+                    network.hiddenLayers[i].weights[j][k] -= c * grads.toHidLayer()[i].bias()[j];
             }
         }
     }

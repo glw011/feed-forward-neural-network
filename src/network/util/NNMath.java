@@ -1,6 +1,5 @@
 package src.network.util;
 
-import java.util.Arrays;
 
 public class NNMath {
     // Performs dot product on 2 arrays of equal size and returns resulting scalar
@@ -19,28 +18,38 @@ public class NNMath {
         return result;
     }
 
-    public static double[] sigmoid(double[] z) {
-        double[] a = new double[z.length];
-        for(int i=0; i<z.length; i++) {
-            a[i] = 1/(1+(double)Math.exp(-z[i]));
-        }
+    public static double[] sigmoid(double[] logits) {
+        double[] a = new double[logits.length];
+        for(int i=0; i<logits.length; i++)
+            a[i] = 1.f / (1.f + (double) Math.exp(-logits[i]));
+
         return a;
     }
 
-    public static double[] reLU(double[] z) {
-        double[] a = new double[z.length];
-        for(int i=0; i<z.length; i++) {
-            a[i] = Math.max(0, z[i]);
-        }
+    public static double[] reLU(double[] logits) {
+        double[] a = new double[logits.length];
+        for(int i=0; i<logits.length; i++)
+            a[i] = Math.max(0, logits[i]);
+
         return a;
     }
 
-    public static double[] softmax(double[] z) {
-        double[] d = new double[z.length];
-        double wtdsum = Arrays.stream(z).map(x -> Math.exp(x)).sum();
-        for(int i=0; i<z.length; i++){
-            d[i] = Math.exp(z[i])/wtdsum;
-        } 
+    public static double[] softmax(double[] logits) {
+        double[] d = new double[logits.length];
+        double wtdSum = 0.f;
+        
+        // find max val to stabilize probability
+        double zMax = logits[0];
+        for(int i=0; i < logits.length; i++)
+            if(logits[i] > zMax) zMax = logits[i];
+
+        for(int i=0; i < logits.length; i++) {
+            d[i] = Math.exp(logits[i] - zMax);
+            wtdSum += d[i];
+        }
+        
+        for(int i=0; i < logits.length; i++) d[i] /= wtdSum;
+        
         return d;
     }
 }

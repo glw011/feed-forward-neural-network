@@ -1,11 +1,11 @@
 package src.network.training;
 
-public class LayerErrGrads {
+public class LayerGrads {
     double[] error;
     double[][] weightGrads;
     double[] biasGrads;
 
-    LayerErrGrads(int layerSize, int prevLayerSize) {
+    LayerGrads(int layerSize, int prevLayerSize) {
         this.error = new double[layerSize];
         this.weightGrads = new double[layerSize][prevLayerSize];
         this.biasGrads = new double[layerSize];
