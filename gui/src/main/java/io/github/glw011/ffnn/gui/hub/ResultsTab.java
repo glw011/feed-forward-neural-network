@@ -29,6 +29,7 @@ import io.github.glw011.ffnn.app.export.ExportSource;
 import io.github.glw011.ffnn.app.prefs.AppPreferences;
 import io.github.glw011.ffnn.engine.train.TrainingSettings;
 import io.github.glw011.ffnn.gui.AppContext;
+import io.github.glw011.ffnn.gui.digits.DigitViewer;
 import io.github.glw011.ffnn.gui.support.Folders;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
@@ -46,6 +47,7 @@ public final class ResultsTab implements HubTab {
     private final JCheckBox autoAppend;
     private final JTable table;
     private final JButton export;
+    private final JButton viewPictures;
     private final ExportFlow exportFlow;
 
     public ResultsTab(HubContext hub) {
@@ -76,6 +78,10 @@ public final class ResultsTab implements HubTab {
         export = new JButton(m.get("results.export"));
         export.setToolTipText(m.get("results.export.tip"));
         export.addActionListener(e -> selectedSource().ifPresent(s -> exportFlow.showMenu(export, s)));
+        viewPictures = new JButton(m.get("results.viewMistakes"));
+        viewPictures.setToolTipText(m.get("results.viewMistakes.tip"));
+        viewPictures.addActionListener(e -> selectedRow().filter(r -> r.test() != null)
+                .ifPresent(r -> DigitViewer.open(viewPictures, m, hub.doc(), r.test())));
         table.getSelectionModel().addListSelectionListener(e -> updateExport());
         updateExport();
         autoAppend = new JCheckBox(m.get("results.autoAppend"), ctx.prefs().autoAppendResults());
@@ -104,7 +110,8 @@ public final class ResultsTab implements HubTab {
         tableScroll.setMinimumSize(new Dimension(200, minHeight));
         tableScroll.setPreferredSize(new Dimension(600, minHeight));
         historyBox.add(tableScroll, BorderLayout.CENTER);
-        JPanel historyButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JPanel historyButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        historyButtons.add(viewPictures);
         historyButtons.add(export);
         historyBox.add(historyButtons, BorderLayout.SOUTH);
 
@@ -148,9 +155,9 @@ public final class ResultsTab implements HubTab {
     /** The selected history entry as something to export, if it has anything to export. */
     Optional<ExportSource> selectedSource() {
         NetworkDocument doc = hub.doc();
-        int view = table.getSelectedRow();
-        if (doc == null || view < 0) return Optional.empty();
-        Row row = model.row(table.convertRowIndexToModel(view));
+        Optional<Row> selected = selectedRow();
+        if (doc == null || selected.isEmpty()) return Optional.empty();
+        Row row = selected.get();
         ExportSource source = new ExportSource(doc.name(), row.test(), row.run());
         return exportFlow.available(source).isEmpty() ? Optional.empty() : Optional.of(source);
     }
@@ -160,8 +167,14 @@ public final class ResultsTab implements HubTab {
         table.setRowSelectionInterval(row, row);
     }
 
+    private Optional<Row> selectedRow() {
+        int view = table.getSelectedRow();
+        return hub.doc() == null || view < 0 ? Optional.empty() : Optional.of(model.row(table.convertRowIndexToModel(view)));
+    }
+
     private void updateExport() {
         export.setEnabled(selectedSource().isPresent());
+        viewPictures.setEnabled(selectedRow().filter(r -> r.test() != null).isPresent());
     }
 
     private static String esc(String s) {
