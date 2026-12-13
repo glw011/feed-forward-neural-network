@@ -32,8 +32,20 @@ subprojects {
         "testRuntimeOnly"(catalog.junit.platform.launcher)
     }
 
-    // `test` runs everything except tests tagged "slow" (see the slowTest task added in #12).
+    // `test` runs everything except tests tagged "slow"; `slowTest` runs only those
+    // (e.g. full MNIST training). CI runs slowTest in a separate Linux job.
     tasks.named<Test>("test") {
         useJUnitPlatform { excludeTags("slow") }
+    }
+    val testSourceSet = the<SourceSetContainer>()["test"]
+    tasks.register<Test>("slowTest") {
+        description = "Runs tests tagged 'slow' (full MNIST training runs)."
+        group = "verification"
+        testClassesDirs = testSourceSet.output.classesDirs
+        classpath = testSourceSet.runtimeClasspath
+        useJUnitPlatform { includeTags("slow") }
+        maxHeapSize = "1g"
+        testLogging { showStandardStreams = true }
+        shouldRunAfter(tasks.named("test"))
     }
 }
