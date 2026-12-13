@@ -17,6 +17,7 @@ accuracy results as CSV files to graph in Excel.
 
 | Document | What's in it |
 |---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | How to use the app and run the experiment (for students) |
 | [docs/SPEC.md](docs/SPEC.md) | Requirements, file formats, definition of done |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Module design, extension points, threading, persistence |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Delivery plan (Alpha → Beta → v1.0) and issue map |
@@ -61,6 +62,17 @@ or the UI. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and extension
 The app's name, id, and version live in **one file**:
 [`app/src/main/resources/app.properties`](app/src/main/resources/app.properties).
 Changing `app.name` there renames the app everywhere. A test fails if the name is hard-coded anywhere else.
+
+### Renaming the app
+
+1. Edit [`app.properties`](app/src/main/resources/app.properties):
+   - `app.name` is the name people see: window title, About screen, workspace folder, installer and menu names.
+   - `app.id` is used for file names: lowercase letters, digits and dashes, e.g. `my-lab`.
+2. Rebuild: `./gradlew build :gui:fatJar` (or `:gui:jpackage` for an installer).
+3. Start the app and check that the window title and the workspace folder (`~/Documents/<app.name>/`) use the new name.
+
+Note: an existing workspace keeps its old folder name. The app remembers its location, or you can move it from **Settings**.
+The [user guide](docs/USER_GUIDE.md) mentions the name in its text, so update that too.
 
 ## Development workflow
 
