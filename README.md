@@ -35,7 +35,7 @@ accuracy results as CSV files to graph in Excel.
 | `./gradlew build` | Compile everything and run the fast tests |
 | `./gradlew test` | Run the fast tests only |
 | `./gradlew :engine:test` | Run one module's tests |
-| `./gradlew slowTest` | Run slow tests, e.g. full MNIST training (added in #12) |
+| `./gradlew slowTest` | Run slow tests: full MNIST training (about 15 s) |
 | `./gradlew :gui:run` | Launch the app (added in #18) |
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.

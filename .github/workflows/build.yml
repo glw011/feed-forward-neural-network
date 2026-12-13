@@ -35,7 +35,28 @@ jobs:
           key: mnist-${{ hashFiles('data/build.gradle.kts') }}
 
       # Tests tagged `slow` (e.g. the full MNIST accuracy run) are excluded from the
-      # default `test` task; they run in a separate Linux-only job (added in #12).
+      # default `test` task; they run in the separate Linux-only `slow-tests` job below.
       - name: Build and test
         shell: bash
         run: ./gradlew build --stacktrace
+
+  slow-tests:
+    name: slow tests (full MNIST training)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/cache@v6
+        with:
+          path: .mnist-cache
+          key: mnist-${{ hashFiles('data/build.gradle.kts') }}
+
+      - name: Slow tests
+        run: ./gradlew slowTest --stacktrace
