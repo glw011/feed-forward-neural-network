@@ -42,6 +42,7 @@ import io.github.glw011.ffnn.gui.support.Messages;
 import io.github.glw011.ffnn.gui.support.Ui;
 import io.github.glw011.ffnn.gui.widgets.NetworkDiagram;
 import io.github.glw011.ffnn.gui.widgets.ScrollablePanel;
+import io.github.glw011.ffnn.gui.widgets.SettingsFields;
 import io.github.glw011.ffnn.gui.widgets.ValidatedField;
 
 /** Making a new network (FR-20..FR-24): name, layers, neurons, and (in Advanced mode) more. */
@@ -63,7 +64,7 @@ public final class NewNetworkScreen implements Screen {
     private final JCheckBox sameSize;
     private final LayerTableModel layerModel = new LayerTableModel();
     private final JTable layerTable;
-    private final ValidatedField epochs, batch, learningRate;
+    private final SettingsFields training;
     private final NetworkDiagram diagram = new NetworkDiagram();
     private final JLabel paramCount = new JLabel();
     private final JButton create;
@@ -101,20 +102,7 @@ public final class NewNetworkScreen implements Screen {
         layerTable.setRowHeight(layerTable.getRowHeight() + 6);
         layerTable.setToolTipText(m.get("new.layerTable.tip"));
 
-        epochs = new ValidatedField(6, ValidatedField.intRange(m, m.get("settings.epochs"), SettingsLimits.MIN_EPOCHS, SettingsLimits.MAX_EPOCHS));
-        batch = new ValidatedField(6, ValidatedField.intRange(m, m.get("settings.batch"), SettingsLimits.MIN_BATCH, SettingsLimits.MAX_BATCH));
-        learningRate = new ValidatedField(6, s -> {
-            try {
-                double v = ValidatedField.parseDecimal(s);
-                return v > 0 && v <= SettingsLimits.MAX_LEARNING_RATE ? Optional.empty()
-                        : Optional.of(m.get("validate.learningRate", SettingsLimits.MAX_LEARNING_RATE));
-            } catch (NumberFormatException e) {
-                return Optional.of(m.get("validate.number", m.get("settings.learningRate")));
-            }
-        });
-        epochs.field().setToolTipText(m.get("settings.epochs.tip"));
-        batch.field().setToolTipText(m.get("settings.batch.tip"));
-        learningRate.field().setToolTipText(m.get("settings.learningRate.tip"));
+        training = new SettingsFields(m);
 
         create = Ui.primaryButton(m.get("new.create"));
         create.setMnemonic(KeyEvent.VK_C);
@@ -145,7 +133,8 @@ public final class NewNetworkScreen implements Screen {
         neurons.addChangeListener(e -> neuronsChanged());
         sameSize.addActionListener(e -> sameSizeToggled());
         dataset.addActionListener(e -> refresh());
-        for (ValidatedField f : List.of(name, epochs, batch, learningRate)) f.addChangeListener(this::refresh);
+        name.addChangeListener(this::refresh);
+        training.addChangeListener(this::refresh);
         ctx.advanced().onChange(on -> advancedChanged());
     }
 
@@ -174,9 +163,9 @@ public final class NewNetworkScreen implements Screen {
         JLabel trainingNote = Ui.note(m.get("new.training.readOnly"));
         rows.wide(trainingNote, 0);
         ctx.advanced().onChange(on -> trainingNote.setVisible(!on));
-        rows.add(m.get("settings.epochs"), left(epochs));
-        rows.add(m.get("settings.batch"), left(batch));
-        rows.add(m.get("settings.learningRate"), left(learningRate));
+        rows.add(m.get("settings.epochs"), left(training.epochs()));
+        rows.add(m.get("settings.batch"), left(training.batch()));
+        rows.add(m.get("settings.learningRate"), left(training.learningRate()));
         rows.filler();
 
         JScrollPane scroll = new JScrollPane(form);
@@ -281,10 +270,7 @@ public final class NewNetworkScreen implements Screen {
         sameSize.setSelected(true);
         sizes.clear();
         for (int i = 0; i < SettingsLimits.DEFAULT_HIDDEN_LAYERS; i++) sizes.add(SettingsLimits.DEFAULT_NEURONS);
-        TrainingSettings d = SettingsLimits.DEFAULT_TRAINING;
-        epochs.setText(String.valueOf(d.epochs()));
-        batch.setText(String.valueOf(d.batchSize()));
-        learningRate.setText(CsvNumber.plain(d.learningRate()));
+        training.set(SettingsLimits.DEFAULT_TRAINING);
         updating = false;
         layerModel.fireTableDataChanged();
         refresh();
@@ -336,7 +322,7 @@ public final class NewNetworkScreen implements Screen {
 
     private void advancedChanged() {
         boolean on = ctx.advanced().enabled();
-        for (ValidatedField f : List.of(epochs, batch, learningRate)) f.setEditable(on);
+        training.setEditable(on);
         refresh();
     }
 
@@ -367,7 +353,7 @@ public final class NewNetworkScreen implements Screen {
         long params = NetworkStructure.of(d.inputSize(), sizes, d.classCount()).parameterCount();
         paramCount.setText(m.get("new.params", Format.number(params)));
 
-        create.setEnabled(name.isValueValid() && epochs.isValueValid() && batch.isValueValid() && learningRate.isValueValid());
+        create.setEnabled(name.isValueValid() && training.isValid());
         create.setToolTipText(create.isEnabled() ? m.get("new.create.tip") : m.get("new.create.fix"));
     }
 
@@ -379,8 +365,7 @@ public final class NewNetworkScreen implements Screen {
 
         DatasetOption d = (DatasetOption) dataset.getSelectedItem();
         NetworkStructure structure = NetworkStructure.of(d.inputSize(), sizes, d.classCount());
-        TrainingSettings settings = new TrainingSettings(Integer.parseInt(epochs.text().trim()),
-                Integer.parseInt(batch.text().trim()), ValidatedField.parseDecimal(learningRate.text()));
+        TrainingSettings settings = training.value();
         NetworkDocument doc = NetworkDocument.createNew(networkName, structure, settings,
                 ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
         try {
@@ -435,13 +420,6 @@ public final class NewNetworkScreen implements Screen {
             sizes.set(r, Math.max(1, Math.min(NetworkStructure.MAX_LAYER_SIZE, v)));
             fireTableCellUpdated(r, c);
             refresh();
-        }
-    }
-
-    /** Learning rate shown as typed (0.1, not 0.10000). */
-    private static final class CsvNumber {
-        static String plain(double v) {
-            return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
         }
     }
 }
