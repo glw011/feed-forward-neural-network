@@ -207,15 +207,18 @@ public final class TrainTab implements HubTab {
         progress.setVisible(true);
     }
 
-    /** FR-45: trained or unsaved networks ask first, except when the student already agreed (needs retraining). */
+    /**
+     * FR-45: a network that has learned asks first (its weights would be replaced), except when the
+     * student already agreed by changing its settings (needs retraining). An untrained network has
+     * nothing to lose (its history is always kept), so it doesn't ask, even with unsaved changes.
+     */
     static boolean needsRetrainQuestion(NetworkDocument doc) {
         if (doc.status() == TrainingStatus.NEEDS_RETRAINING) return false;
-        return doc.status().hasLearnedWeights() || doc.isDirty();
+        return doc.status().hasLearnedWeights();
     }
 
     private RetrainChoice askRetrain(NetworkDocument doc) {
-        String message = doc.status().hasLearnedWeights()
-                ? m.get("train.retrain.trained", doc.name()) : m.get("train.retrain.unsaved", doc.name());
+        String message = m.get("train.retrain.trained", doc.name());
         String[] options = {m.get("train.retrain.yes"), m.get("train.retrain.copy"), m.get("unsaved.cancel")};
         int answer = JOptionPane.showOptionDialog(panel, message, m.get("train.retrain.title"), JOptionPane.DEFAULT_OPTION,
                 JOptionPane.WARNING_MESSAGE, null, options, options[2]);
