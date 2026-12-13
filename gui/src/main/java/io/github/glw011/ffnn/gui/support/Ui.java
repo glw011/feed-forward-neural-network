@@ -57,6 +57,15 @@ public final class Ui {
         return l;
     }
 
+    /** Ctrl on Windows/Linux, Cmd on macOS (Ctrl when there's no screen, e.g. in tests). */
+    public static int menuShortcutMask() {
+        try {
+            return java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+        } catch (java.awt.HeadlessException e) {
+            return java.awt.event.InputEvent.CTRL_DOWN_MASK;
+        }
+    }
+
     public static Border padding(int size) {
         return BorderFactory.createEmptyBorder(size, size, size, size);
     }
