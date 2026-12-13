@@ -1,7 +1,7 @@
 package src.network.persist;
 
-import src.network.components.ActivFunction;
 import src.network.components.Layer;
+import src.network.components.activations.ActivFunType;
 import src.network.config.NetworkConfig;
 
 public class NetworkSnapshot {
@@ -36,12 +36,12 @@ public class NetworkSnapshot {
 
         int prevLayerSize = this.config.inputSize();
         for(int i=0; i<this.config.totalHiddenLayers(); i++) {
-            hidden[i] = new Layer(this.config.hiddenLayerSizes()[i], prevLayerSize, ActivFunction.RELU);
+            hidden[i] = new Layer(this.config.hiddenLayerSizes()[i], prevLayerSize, ActivFunType.RELU);
             hidden[i].setWeightsBiases(this.weightsBiases[i].weights, this.weightsBiases[i].biases);
             prevLayerSize = hidden[i].size();
         }
 
-        Layer out = new Layer(this.config.outputSize(), prevLayerSize, ActivFunction.SIGMOID);
+        Layer out = new Layer(this.config.outputSize(), prevLayerSize, ActivFunType.SIGMOID);
         out.setWeightsBiases(
                 this.weightsBiases[this.weightsBiases.length-1].weights, 
                 this.weightsBiases[this.weightsBiases.length-1].biases);

@@ -8,7 +8,11 @@ import src.network.data.DataSet;
 import src.network.data.DataSetType;
 import src.network.stats.NetworkTracker;
 import src.network.stats.NetworkTrainTracker;
-import src.network.training.ErrorGradients;
+import src.network.training.Gradients;
+
+import static src.network.components.NeuralNetwork.feedForward;
+import static src.network.components.NeuralNetwork.backPropagate;
+import static src.network.components.NeuralNetwork.classifyOutput;
 
 public class NetworkContainer {
     NeuralNetwork network;
@@ -71,16 +75,16 @@ public class NetworkContainer {
         double[] activsOut;
 
         NetworkTracker tracker;
-        ErrorGradients[] epochGrads;
+        Gradients[] epochGrads;
         if(this.trainingConfig.trackEpochs()) {
             tracker = new NetworkTrainTracker(network.outputSize(), trainingConfig.epochs());
-            epochGrads = new ErrorGradients[this.trainingConfig.epochs()];
+            epochGrads = new Gradients[this.trainingConfig.epochs()];
         } else {
             tracker = null;
             epochGrads = null;
         }
 
-        ErrorGradients grads = new ErrorGradients(this.network.config());
+        Gradients grads = new Gradients(this.network.config());
 
         for(int epoch=0; epoch < this.trainingConfig.epochs(); epoch++) {
             randomizeIndices(this.trainingData.indices());
@@ -93,18 +97,18 @@ public class NetworkContainer {
             for(int j=0; j < this.trainingData.inputs().length;) {
                 if((this.trainingData.inputs().length-j) >= this.trainingConfig.batchSize()) { // verify enough inputs for next batch (skip if not full batch)
                     for(int k=0; k < this.trainingConfig.batchSize(); j++, k++) {
-                        activsOut = NeuralNetwork.feedForward(this.network, this.trainingData.inputs()[this.trainingData.indices()[j]]);
+                        activsOut = feedForward(this.network, this.trainingData.inputs()[this.trainingData.indices()[j]]);
                         
                         if(tracker != null)
                             tracker.trackOutput(this.trainingData.indices()[j], 
-                                                NeuralNetwork.classifyOutput(this.trainingData.labels()[this.trainingData.indices()[j]]), 
-                                                NeuralNetwork.classifyOutput(activsOut), 
+                                                classifyOutput(this.trainingData.labels()[this.trainingData.indices()[j]]), 
+                                                classifyOutput(activsOut), 
                                                 activsOut);
     
-                        NeuralNetwork.backPropagate(this.network, 
-                                                    this.trainingData.inputs()[this.trainingData.indices()[j]], 
-                                                    this.trainingData.labels()[this.trainingData.indices()[j]], 
-                                                    grads);
+                        backPropagate(this.network, 
+                                      this.trainingData.inputs()[this.trainingData.indices()[j]], 
+                                      this.trainingData.labels()[this.trainingData.indices()[j]], 
+                                      grads);
                     }
                     /* TODO need to finish remainder of mini batch sgd train alg after updating weights*/
                     //updateWeightsAndBiases(network, batchSize, learnRate);
@@ -116,7 +120,7 @@ public class NetworkContainer {
                     trainTracker.endCurrEpoch();
 
                 epochGrads[epoch] = grads;
-                grads = new ErrorGradients(this.network.config());
+                grads = new Gradients(this.network.config());
             } else grads.clear();
         }
 

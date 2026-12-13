@@ -253,46 +253,46 @@ public class NNp2{
     }
     
     // move backwards through each hidden layer, computing/storing error
-    for(int l=HIDDEN_LAYERS-1; l>=0; l--){  // for each hidden layer...
+    for(int i=HIDDEN_LAYERS-1; i>=0; i--){  // for each hidden layer...
       double[] err_prev;  // stores errors from prev (l+1) layer
       double[][] wts_prev;  // stores weights for all nodes in prev layer (l+1) <-- curr layer (l)
       
       // set previous layer according to current layer
-      if(l == HIDDEN_LAYERS-1){
+      if(i == HIDDEN_LAYERS-1){
         err_prev = err_out;  // if curr layer is final hidden layer: prev layer was output (i.e. error stored in dL)
         wts_prev = weights_out;  // ... weights from curr layer (l) to prev layer (l+1) are in wL
       } else {  // otherwise...
-        err_prev = err_hid[l+1];  // prev layer is just l+1 for curr layer l (i.e. error in d[l+1])
-        wts_prev = weights[l];  // weights from curr layer l to l+1 are in weights[l]
+        err_prev = err_hid[i+1];  // prev layer is just l+1 for curr layer l (i.e. error in d[l+1])
+        wts_prev = weights[i];  // weights from curr layer l to l+1 are in weights[l]
       }
       
       // compute and store the gradients and error for curr layer
-      for(int k=0; k<HIDDEN_SIZE; k++){  // for each of k nodes in curr layer l...
+      for(int j=0; j<HIDDEN_SIZE; j++){  // for each of k nodes in curr layer l...
         double weighted_sum_err = 0.0f;  // set current weighted sum of error for curr node k in layer l to l+1
-        for(int j=0; j<err_prev.length; j++){  // and for each of j nodes in prev layer l+1...
-          if(l == HIDDEN_LAYERS-1){
-            grad_wts_out[j][k] += err_prev[j]*activs_hid[l][k];  // update grads for weights from l to l+1 (l+1 = output layer) for curr input
+        for(int k=0; k<err_prev.length; k++){  // and for each of j nodes in prev layer l+1...
+          if(i == HIDDEN_LAYERS-1){
+            grad_wts_out[k][j] += err_prev[k]*activs_hid[i][j];  // update grads for weights from l to l+1 (l+1 = output layer) for curr input
           }
           else{
-            grad_wts_hid[l][j][k] += err_prev[j]*activs_hid[l][k];  // update grads for weights from l to l+1 (l+1 = hidden layer) for curr input
+            grad_wts_hid[i][k][j] += err_prev[k]*activs_hid[i][j];  // update grads for weights from l to l+1 (l+1 = hidden layer) for curr input
           }
-          weighted_sum_err += wts_prev[j][k]*err_prev[j];  // update weighted sum of error
+          weighted_sum_err += wts_prev[k][j]*err_prev[k];  // update weighted sum of error
         }
-        err_hid[l][k] = weighted_sum_err*activs_hid[l][k]*(1-activs_hid[l][k]);  // compute error for node k in current layer l 
-        grad_bias_hid[l][k] += err_hid[l][k];  // add computed error for curr input to bias grad
+        err_hid[i][j] = weighted_sum_err*activs_hid[i][j]*(1-activs_hid[i][j]);  // compute error for node k in current layer l 
+        grad_bias_hid[i][j] += err_hid[i][j];  // add computed error for curr input to bias grad
       }
       // Print errors for current layer for debugging
-      if(DEBUG) System.out.println("\t\t\td" + (l+1) + " = " + Arrays.toString(err_hid[l]));
+      if(DEBUG) System.out.println("\t\t\td" + (i+1) + " = " + Arrays.toString(err_hid[i]));
     }
     
     // continue moving backwards from 1st hidden layer to input
     double[] err_prev = err_hid[0];  // error for prev layer (l+1) is d[0] when prev layer is 1st hidden layer      
-    for(int j=0; j<HIDDEN_SIZE; j++){  // for each node in 1st hidden layer l+1
-      for(int k=0; k<INPUT_SIZE; k++){  // and for each node in input layer l
+    for(int k=0; k<HIDDEN_SIZE; k++){  // for each node in 1st hidden layer l+1
+      for(int j=0; j<INPUT_SIZE; j++){  // and for each node in input layer l
         if(TESTCHECK){
-          wG1[j][k] = err_prev[j]*input[k];  // store grad for printing if test network for part1
+          wG1[k][j] = err_prev[k]*input[j];  // store grad for printing if test network for part1
         }
-        grad_wts_in[j][k] += err_prev[j]*input[k];  // update grad for wt to node j in l+1 from node k in l
+        grad_wts_in[k][j] += err_prev[k]*input[j];  // update grad for wt to node j in l+1 from node k in l
       }
     }  
   }
