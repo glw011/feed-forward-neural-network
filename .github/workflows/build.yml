@@ -1,0 +1,75 @@
+name: build
+
+on:
+  pull_request:
+    branches: [cc/dev, main]
+  push:
+    branches: [cc/dev, main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # MNIST files are downloaded at build time (data/build.gradle.kts); keep them between runs.
+      - uses: actions/cache@v6
+        with:
+          path: .mnist-cache
+          key: mnist-${{ hashFiles('data/build.gradle.kts') }}
+
+      # Tests tagged `slow` (e.g. the full MNIST accuracy run) are excluded from the
+      # default `test` task; they run in the separate Linux-only `slow-tests` job below.
+      - name: Build and test
+        shell: bash
+        run: ./gradlew build --stacktrace
+
+      # The runnable jar (one file, needs Java 21 installed): download it from the run's Artifacts.
+      - name: Runnable jar
+        if: matrix.os == 'ubuntu-latest'
+        run: ./gradlew :gui:fatJar --stacktrace
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: runnable-jar
+          path: gui/build/dist/*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+  slow-tests:
+    name: slow tests (full MNIST training)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - uses: actions/cache@v6
+        with:
+          path: .mnist-cache
+          key: mnist-${{ hashFiles('data/build.gradle.kts') }}
+
+      - name: Slow tests
+        run: ./gradlew slowTest --stacktrace

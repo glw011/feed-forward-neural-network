@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Java / IDE output
+out/
+bin/
+*.class
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Downloaded MNIST data (fetched at build time, never committed)
+*.gz
+**/resources/data/mnist/*
+
+# Local app workspace / logs created during development runs
+/workspace/
+/logs/
+*.log
+
+# MNIST download cache (see data/build.gradle.kts)
+.mnist-cache/
