@@ -19,9 +19,9 @@ public final class Ui {
     public static JButton primaryButton(String text) {
         JButton b = new JButton(text);
         b.putClientProperty(FlatClientProperties.STYLE, "font: +4 bold; margin: 10,24,10,24; arc: 14;"
-                + " background: $Button.default.background; foreground: $Button.default.foreground;"
-                + " hoverBackground: $Button.default.hoverBackground; pressedBackground: $Button.default.pressedBackground;"
-                + " borderColor: $Button.default.borderColor");
+                + " background: $Component.accentColor; foreground: #ffffff;"
+                + " hoverBackground: darken($Component.accentColor,6%); pressedBackground: darken($Component.accentColor,12%);"
+                + " borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor");
         return b;
     }
 

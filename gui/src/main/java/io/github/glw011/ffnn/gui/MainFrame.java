@@ -22,6 +22,8 @@ import com.formdev.flatlaf.FlatClientProperties;
 import io.github.glw011.ffnn.app.prefs.AppPreferences;
 import io.github.glw011.ffnn.gui.nav.Screen;
 import io.github.glw011.ffnn.gui.screens.HomeScreen;
+import io.github.glw011.ffnn.gui.screens.NetworkHubScreen;
+import io.github.glw011.ffnn.gui.screens.OpenScreen;
 import io.github.glw011.ffnn.gui.support.Appearance;
 
 /** The app window: a toolbar (Home, title, Advanced switch) above the current screen. */
@@ -66,6 +68,8 @@ public final class MainFrame extends JFrame {
 
         ctx.navigator().addListener(this::screenChanged);
         ctx.navigator().register(new HomeScreen(ctx));
+        ctx.navigator().register(new OpenScreen(ctx));
+        ctx.navigator().register(new NetworkHubScreen(ctx));
         Appearance.follow(ctx.prefs());
 
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
