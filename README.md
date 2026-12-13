@@ -38,6 +38,7 @@ accuracy results as CSV files to graph in Excel.
 | `./gradlew slowTest` | Run slow tests: full MNIST training (about 15 s) |
 | `./gradlew :gui:run` | Launch the app |
 | `./gradlew :gui:fatJar` | Build one runnable jar in `gui/build/dist/` (start it with `java -jar <file>.jar`; needs Java 21) |
+| `./gradlew :gui:jpackage` | Build an installer for this OS in `gui/build/installers/` (`.deb`, `.msi`, or `.dmg`), with Java included |
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
@@ -76,6 +77,27 @@ cc/<issue#>-<slug>
 5. At each milestone, `cc/dev` is merged into `main` by the repository owner.
 
 Commit messages use `type: description` (`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`).
+
+## Making a release
+
+Installers are built by CI ([`.github/workflows/release.yml`](.github/workflows/release.yml)), because each
+one has to be made on its own OS.
+
+1. Set `app.version` in [`app.properties`](app/src/main/resources/app.properties) (e.g. `0.2.0`) and merge to `main`.
+2. Tag that commit on `main` and push the tag: `git tag -a v0.2.0-beta -m "v0.2.0-beta" && git push origin v0.2.0-beta`.
+   The tag must match `app.version`; a suffix such as `-beta` is allowed and makes a pre-release.
+3. The workflow builds and tests on Linux, Windows, and macOS, then makes the `.deb`, `.msi`, `.dmg`, and the
+   runnable jar and attaches them to a new GitHub Release with generated notes.
+
+Notes:
+
+- The installers bundle their own Java runtime, so nothing needs to be installed first.
+- **Windows:** the `.msi` installs for the current user, with no administrator rights needed.
+- **Linux:** install with `sudo apt install ./digit-lab-<version>.deb`.
+- **macOS:** the `.dmg` isn't signed, so the first time, right-click the app and choose **Open**.
+  macOS also needs a version that doesn't start with 0, so 0.x installers report version 1.0 inside the app
+  bundle; the file name still has the real version.
+- Pull requests that change packaging build the installers too, without releasing anything.
 
 ## Data attribution
 
