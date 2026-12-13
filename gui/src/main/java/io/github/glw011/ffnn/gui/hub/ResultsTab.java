@@ -1,11 +1,9 @@
 package io.github.glw011.ffnn.gui.hub;
 
 import java.awt.BorderLayout;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,7 +15,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -28,9 +25,11 @@ import io.github.glw011.ffnn.app.data.DatasetOption;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.document.TrainingRun;
+import io.github.glw011.ffnn.app.export.ExportSource;
 import io.github.glw011.ffnn.app.prefs.AppPreferences;
 import io.github.glw011.ffnn.engine.train.TrainingSettings;
 import io.github.glw011.ffnn.gui.AppContext;
+import io.github.glw011.ffnn.gui.support.Folders;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
 import io.github.glw011.ffnn.gui.support.Ui;
@@ -45,6 +44,9 @@ public final class ResultsTab implements HubTab {
     private final HistoryModel model;
     private final JLabel files = new JLabel();
     private final JCheckBox autoAppend;
+    private final JTable table;
+    private final JButton export;
+    private final ExportFlow exportFlow;
 
     public ResultsTab(HubContext hub) {
         this.hub = hub;
@@ -54,7 +56,8 @@ public final class ResultsTab implements HubTab {
         JPanel content = new ScrollablePanel(new BorderLayout(0, Ui.GAP));
         content.setBorder(Ui.padding(Ui.GAP));
 
-        JTable table = new JTable(model);
+        table = new JTable(model);
+        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setRowHeight(table.getRowHeight() + 6);
         table.setDefaultRenderer(Instant.class, new DefaultTableCellRenderer() {
@@ -68,7 +71,13 @@ public final class ResultsTab implements HubTab {
 
         JButton openFolder = new JButton(m.get("results.openFolder"));
         openFolder.setToolTipText(m.get("results.openFolder.tip"));
-        openFolder.addActionListener(e -> openFolder(ctx.workspace().results()));
+        openFolder.addActionListener(e -> Folders.open(openFolder, m, ctx.workspace().results()));
+        exportFlow = new ExportFlow(ctx);
+        export = new JButton(m.get("results.export"));
+        export.setToolTipText(m.get("results.export.tip"));
+        export.addActionListener(e -> selectedSource().ifPresent(s -> exportFlow.showMenu(export, s)));
+        table.getSelectionModel().addListSelectionListener(e -> updateExport());
+        updateExport();
         autoAppend = new JCheckBox(m.get("results.autoAppend"), ctx.prefs().autoAppendResults());
         autoAppend.setToolTipText(m.get("results.autoAppend.tip"));
         autoAppend.addActionListener(e -> ctx.prefs().setAutoAppendResults(autoAppend.isSelected()));
@@ -95,6 +104,9 @@ public final class ResultsTab implements HubTab {
         tableScroll.setMinimumSize(new Dimension(200, minHeight));
         tableScroll.setPreferredSize(new Dimension(600, minHeight));
         historyBox.add(tableScroll, BorderLayout.CENTER);
+        JPanel historyButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        historyButtons.add(export);
+        historyBox.add(historyButtons, BorderLayout.SOUTH);
 
         content.add(historyBox, BorderLayout.CENTER);
         content.add(filesBox, BorderLayout.SOUTH);
@@ -109,6 +121,7 @@ public final class ResultsTab implements HubTab {
 
     @Override public void documentChanged(NetworkDocument doc) {
         model.set(doc);
+        updateExport();
         refreshFiles();
     }
 
@@ -132,19 +145,23 @@ public final class ResultsTab implements HubTab {
         }
     }
 
-    private void openFolder(Path dir) {
-        try {
-            Files.createDirectories(dir);
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(dir.toFile());
-                return;
-            }
-        } catch (IOException | RuntimeException e) {
-            java.util.logging.Logger.getLogger(ResultsTab.class.getName()).log(java.util.logging.Level.INFO,
-                    "Couldn't open " + dir, e);
-        }
-        JOptionPane.showMessageDialog(panel, m.get("results.openFolder.manual", dir), m.get("results.openFolder"),
-                JOptionPane.INFORMATION_MESSAGE);
+    /** The selected history entry as something to export, if it has anything to export. */
+    Optional<ExportSource> selectedSource() {
+        NetworkDocument doc = hub.doc();
+        int view = table.getSelectedRow();
+        if (doc == null || view < 0) return Optional.empty();
+        Row row = model.row(table.convertRowIndexToModel(view));
+        ExportSource source = new ExportSource(doc.name(), row.test(), row.run());
+        return exportFlow.available(source).isEmpty() ? Optional.empty() : Optional.of(source);
+    }
+
+    /** For tests: selects a row (in table order). */
+    void select(int row) {
+        table.setRowSelectionInterval(row, row);
+    }
+
+    private void updateExport() {
+        export.setEnabled(selectedSource().isPresent());
     }
 
     private static String esc(String s) {
@@ -152,7 +169,8 @@ public final class ResultsTab implements HubTab {
     }
 
     /** One row per test, plus one per unstable trial (they have no test but are part of the results). */
-    record Row(Instant when, String trial, String seed, TrainingSettings settings, String score, boolean current) {}
+    record Row(Instant when, String trial, String seed, TrainingSettings settings, String score, boolean current,
+               TestRecord test, TrainingRun run) {}
 
     static List<Row> rows(NetworkDocument doc, Messages m) {
         List<Row> rows = new ArrayList<>();
@@ -161,12 +179,12 @@ public final class ResultsTab implements HubTab {
             boolean current = doc.status().hasLearnedWeights() && java.util.Objects.equals(t.origin(), doc.weightsOrigin());
             String trial = t.trial() == null ? "-" : run.map(r -> t.trial() + " / " + r.trialsInRun()).orElse(String.valueOf(t.trial()));
             rows.add(new Row(t.timestamp(), trial, run.map(r -> String.valueOf(r.seed())).orElse(""),
-                    t.settingsUsed(), Format.percent(t.accuracy()), current));
+                    t.settingsUsed(), Format.percent(t.accuracy()), current, t, run.orElse(null)));
         }
         for (TrainingRun r : doc.history().trainingRuns()) {
             if (r.outcome() == TrainingRun.Outcome.UNSTABLE) {
                 rows.add(new Row(r.startedAt(), r.trial() + " / " + r.trialsInRun(), String.valueOf(r.seed()), r.settings(),
-                        m.get("train.col.unstable", r.epochs().size() + 1), false));
+                        m.get("train.col.unstable", r.epochs().size() + 1), false, null, r));
             }
         }
         rows.sort(Comparator.comparing(Row::when).reversed());
@@ -188,6 +206,8 @@ public final class ResultsTab implements HubTab {
             rows = rows(doc, m);
             fireTableDataChanged();
         }
+
+        Row row(int r) { return rows.get(r); }
 
         @Override public int getRowCount() { return rows.size(); }
 
