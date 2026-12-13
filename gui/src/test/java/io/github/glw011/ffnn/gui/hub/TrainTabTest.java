@@ -29,7 +29,7 @@ class TrainTabTest {
     @Test
     void retrainQuestionOnlyWhenSomethingWouldBeLost() {
         NetworkDocument doc = NetworkDocument.createNew("N", S, SettingsLimits.DEFAULT_TRAINING, 1);
-        assertThat(TrainTab.needsRetrainQuestion(doc)).isTrue(); // unsaved
+        assertThat(TrainTab.needsRetrainQuestion(doc)).isFalse(); // untrained: nothing to lose, even unsaved
         doc.markSaved();
         assertThat(TrainTab.needsRetrainQuestion(doc)).isFalse(); // untrained and saved
         TrainingRun run = run(1, TrainingRun.Outcome.COMPLETED);
