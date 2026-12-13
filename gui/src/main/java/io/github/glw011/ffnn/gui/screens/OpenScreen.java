@@ -78,6 +78,7 @@ public final class OpenScreen implements Screen {
         open.setMnemonic(KeyEvent.VK_O);
         open.addActionListener(e -> openSelected());
         delete = new JButton(m.get("open.delete"));
+        delete.setToolTipText(m.get("open.delete.tip"));
         delete.setMnemonic(KeyEvent.VK_D);
         delete.addActionListener(e -> deleteSelected());
 
@@ -156,7 +157,7 @@ public final class OpenScreen implements Screen {
     private void updateButtons() {
         NetworkSummary s = selected();
         open.setEnabled(s != null && s.readable());
-        open.setToolTipText(s != null && !s.readable() ? s.problem() : null);
+        open.setToolTipText(s != null && !s.readable() ? s.problem() : ctx.messages().get("open.open.tip"));
         delete.setEnabled(s != null);
     }
 

@@ -20,6 +20,7 @@ import javax.swing.WindowConstants;
 import com.formdev.flatlaf.FlatClientProperties;
 
 import io.github.glw011.ffnn.app.prefs.AppPreferences;
+import io.github.glw011.ffnn.gui.help.GlossaryWindow;
 import io.github.glw011.ffnn.gui.nav.Screen;
 import io.github.glw011.ffnn.gui.screens.HomeScreen;
 import io.github.glw011.ffnn.gui.screens.AboutScreen;
@@ -62,6 +63,11 @@ public final class MainFrame extends JFrame {
         toolbar.addSeparator();
         toolbar.add(title);
         toolbar.add(Box.createHorizontalGlue());
+        JButton help = new JButton(m.get("glossary.button"));
+        help.setToolTipText(m.get("glossary.button.tip"));
+        help.addActionListener(e -> GlossaryWindow.show(this, m, null));
+        toolbar.add(help);
+        toolbar.addSeparator();
         toolbar.add(advanced);
 
         setLayout(new BorderLayout());
