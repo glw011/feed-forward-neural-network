@@ -276,7 +276,7 @@ learning_rate, run_id, trials, completed_trials, unstable_trials, avg_accuracy_p
 stdev_accuracy_pct, best_trial, avg_train_seconds
 ```
 
-- The accuracy statistics and `best_trial` use completed trials only; they are empty if every trial was unstable.
+- The accuracy statistics, `best_trial`, and `avg_train_seconds` use completed trials only; they are empty if every trial was unstable.
 
 ### 6.2 Test detail CSV
 

@@ -1,0 +1,3 @@
+timestamp,network_name,hidden_layers,layer_sizes,total_params,epochs,batch_size,learning_rate,run_id,trials,completed_trials,unstable_trials,avg_accuracy_pct,min_accuracy_pct,max_accuracy_pct,stdev_accuracy_pct,best_trial,avg_train_seconds
+2026-12-13 14:07:00,"Deep, ""wide"" net",2,3|3,39,5,32,0.1,20261213-140000,3,2,1,85.00,80.00,90.00,7.07,3,11.92
+2026-12-13 14:50:00,Flat,0,none,15,5,32,0.1,20261213-150000,1,1,0,40.00,40.00,40.00,,1,3.00
