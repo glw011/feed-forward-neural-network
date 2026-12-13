@@ -2,7 +2,82 @@
 
 [![build](https://github.com/glw011/feed-forward-neural-network/actions/workflows/build.yml/badge.svg?branch=cc%2Fdev)](https://github.com/glw011/feed-forward-neural-network/actions/workflows/build.yml)
 
-A desktop app for designing, training, and testing feed-forward neural networks on the MNIST
-handwritten-digit dataset, built for a science-fair experiment. See [docs/SPEC.md](docs/SPEC.md).
+A desktop app (working name **Digit Lab**) for designing, training, and testing simple
+feed-forward neural networks on the [MNIST](https://en.wikipedia.org/wiki/MNIST_database)
+handwritten-digit dataset.
 
-_The full developer README arrives in #5._
+It was built for an elementary-school science-fair experiment:
+
+> **Does a neural network always get better at reading handwritten digits when it has more
+> hidden layers? If not, where does it start getting worse?**
+
+The app lets a student create networks with different numbers of hidden layers, train each one
+several times (trials), test them on 10,000 images they have never seen, and export the
+accuracy results as CSV files to graph in Excel.
+
+| Document | What's in it |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | Requirements, file formats, definition of done |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Module design, extension points, threading, persistence |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Delivery plan (Alpha → Beta → v1.0) and issue map |
+
+---
+
+## Prerequisites
+
+- **JDK 21** (any distribution). If it isn't installed, Gradle downloads a matching JDK automatically.
+- Nothing else: the Gradle wrapper (`./gradlew`) downloads Gradle and all libraries.
+
+## Common commands
+
+| Command | What it does |
+|---|---|
+| `./gradlew build` | Compile everything and run the fast tests |
+| `./gradlew test` | Run the fast tests only |
+| `./gradlew :engine:test` | Run one module's tests |
+| `./gradlew slowTest` | Run slow tests, e.g. full MNIST training (added in #12) |
+| `./gradlew :gui:run` | Launch the app (added in #18) |
+
+On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+## Module map
+
+```
+engine/  io.github.glw011.ffnn.engine   neural-network math & training (JDK only)
+data/    io.github.glw011.ffnn.data     datasets and file readers (JDK only)
+app/     io.github.glw011.ffnn.app      services: workspace, persistence, experiments, CSV export
+gui/     io.github.glw011.ffnn.gui      Swing + FlatLaf user interface
+cli/     io.github.glw011.ffnn.cli      legacy command-line interface (not built yet, see #38)
+deprecated/                             original single-file implementation, kept for reference only
+```
+
+Dependencies only point downward: `gui → app → engine, data`. The engine never touches files
+or the UI. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for details and extension points.
+
+## App name and version
+
+The app's name, id, and version live in **one file**:
+[`app/src/main/resources/app.properties`](app/src/main/resources/app.properties).
+Changing `app.name` there renames the app everywhere. A test fails if the name is hard-coded anywhere else.
+
+## Development workflow
+
+```
+main      ◄── PR at each milestone (merged by the repository owner)
+cc/dev    ◄── one squash-merged PR per issue, after CI passes
+cc/<issue#>-<slug>
+```
+
+1. Branch `cc/<issue#>-<short-slug>` from `cc/dev`.
+2. Open a PR into `cc/dev` that references the issue.
+3. CI (`.github/workflows/build.yml`) builds and tests on Linux, Windows, and macOS.
+4. When CI is green, squash-merge into `cc/dev` and close the issue.
+5. At each milestone, `cc/dev` is merged into `main` by the repository owner.
+
+Commit messages use `type: description` (`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`).
+
+## Data attribution
+
+MNIST is by Yann LeCun, Corinna Cortes, and Christopher J.C. Burges, and is available under the
+[Creative Commons Attribution-Share Alike 3.0](https://creativecommons.org/licenses/by-sa/3.0/) license.
+The data files are downloaded at build time and are not stored in this repository.
