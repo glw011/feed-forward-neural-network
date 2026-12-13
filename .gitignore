@@ -26,3 +26,6 @@ Thumbs.db
 workspace/
 logs/
 *.log
+
+# MNIST download cache (see data/build.gradle.kts)
+.mnist-cache/

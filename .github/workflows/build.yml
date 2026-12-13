@@ -28,6 +28,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      # MNIST files are downloaded at build time (data/build.gradle.kts); keep them between runs.
+      - uses: actions/cache@v6
+        with:
+          path: .mnist-cache
+          key: mnist-${{ hashFiles('data/build.gradle.kts') }}
+
       # Tests tagged `slow` (e.g. the full MNIST accuracy run) are excluded from the
       # default `test` task; they run in a separate Linux-only job (added in #12).
       - name: Build and test
