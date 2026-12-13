@@ -21,7 +21,13 @@ public final class Ui {
         b.putClientProperty(FlatClientProperties.STYLE, "font: +4 bold; margin: 10,24,10,24; arc: 14;"
                 + " background: $Component.accentColor; foreground: #ffffff;"
                 + " hoverBackground: darken($Component.accentColor,6%); pressedBackground: darken($Component.accentColor,12%);"
-                + " borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor");
+                + " borderColor: $Component.accentColor; focusedBorderColor: $Component.focusColor;"
+                // the same colors when it's the window's default button (Enter presses it)
+                + " default.background: $Component.accentColor; default.foreground: #ffffff;"
+                + " default.focusedBackground: $Component.accentColor; default.focusedForeground: #ffffff;"
+                + " default.hoverBackground: darken($Component.accentColor,6%);"
+                + " default.pressedBackground: darken($Component.accentColor,12%);"
+                + " default.borderColor: $Component.accentColor; default.focusedBorderColor: $Component.focusColor");
         return b;
     }
 
