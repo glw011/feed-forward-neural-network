@@ -23,8 +23,8 @@ Thumbs.db
 **/resources/data/mnist/*
 
 # Local app workspace / logs created during development runs
-workspace/
-logs/
+/workspace/
+/logs/
 *.log
 
 # MNIST download cache (see data/build.gradle.kts)
