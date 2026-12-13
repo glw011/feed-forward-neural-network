@@ -10,6 +10,7 @@ public final class HubTabs {
         return List.of(
                 new TrainTab(hub),
                 new TestTab(hub),
+                new TryItTab(hub),
                 new ResultsTab(hub)
         );
     }
