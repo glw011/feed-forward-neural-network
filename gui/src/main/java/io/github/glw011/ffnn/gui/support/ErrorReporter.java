@@ -13,7 +13,7 @@ import javax.swing.JOptionPane;
  * Friendly error dialogs (FR-98): what happened and what to do, never a stack trace. The full details
  * go to the log file in the workspace {@code logs/} folder.
  */
-public final class ErrorReporter {
+public class ErrorReporter {
     private static final Logger LOG = Logger.getLogger(ErrorReporter.class.getName());
 
     private final Messages messages;
