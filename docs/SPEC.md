@@ -306,12 +306,16 @@ Layer 1 is the first hidden layer (or the output layer if there are no hidden la
 
 ### 6.5 Saved network (`.nnet.json`)
 
-The save file is JSON with `formatVersion`, `appVersion`, `name`, `structure` (input size, hidden sizes,
-output size, activation/loss/initializer ids), `trainingSettings` (epochs, batch size, learning rate),
-`status` (`UNTRAINED` / `TRAINED` / `NEEDS_RETRAINING` / `TRAINED_IMPORTED`), `weights`, `biases`, and
-`history`. The history is a list of training runs, each holding its seed, settings, per-epoch metrics,
-and tests. Each test holds per-class counts and its misclassifications (index, predicted label,
-probabilities). Loading a file with a higher `formatVersion` shows a clear message instead of failing.
+The save file is JSON with `formatVersion` and a small `summary` first (name, hidden layer count and sizes,
+structure, status, best accuracy, number of tests; the Open screen reads only this part), then `appVersion`,
+`name`, `savedAt`, `structure` (input size, hidden sizes, output size, activation/loss/initializer ids),
+`trainingSettings` (epochs, batch size, learning rate), `status` (`UNTRAINED` / `TRAINED` /
+`NEEDS_RETRAINING` / `TRAINED_IMPORTED`), `weightsOrigin` (which run and trial the current weights came
+from), `weights`, `biases`, and `history`. The history has two lists: `trainingRuns` (each trial's seed,
+settings, per-epoch metrics, and outcome) and `tests` (each test's dataset, the run/trial whose weights
+were tested, per-class counts, confusion matrix, and misclassifications with index, true and predicted
+label, and probabilities). Tests are kept separate from runs because imported weights have no run.
+Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
 Saving writes to a temporary file and then renames it, so a crash cannot corrupt an existing file.
 
 ---
