@@ -139,7 +139,7 @@ Each requirement has an ID that GitHub issues will reference. Acceptance criteri
 | FR-41 | MUST | Each trial: (1) re-initialize weights from a new seed, (2) train for the configured epochs with mini-batch SGD, shuffling the training set every epoch, (3) test on the selected test dataset ([FR-5](#fr-5-testing)), (4) record the results. |
 | FR-42 | MUST | While training runs: the UI stays responsive; a progress display shows trial *k / N*, epoch *e / E*, a progress bar for the current epoch, elapsed time, and estimated time remaining; the latest epoch's accuracy is shown. Other actions that change the network are disabled. |
 | FR-43 | MUST | **Cancel** stops training within 1 second. The network goes back to the weights and status it had before the run started. Trials that already finished stay recorded in history. |
-| FR-44 | MUST | After an experiment run of N trials, the network keeps the weights of the **trial with the highest test accuracy**. A summary dialog shows every trial's accuracy, the average, the minimum and maximum, and which trial was kept. |
+| FR-44 | MUST | After an experiment run of N trials, the network keeps the weights of the **trial with the highest test accuracy**. A summary dialog shows every trial's accuracy, the average, the minimum and maximum, and which trial was kept. **Unstable trials** ([EN-10](#en-engine)) are part of the experiment's data: each is recorded in history and in the results log with outcome *unstable*, and the run continues with the next trial. Average, minimum, maximum, and the kept trial use only the trials that completed; the summary lists the unstable ones. If every trial is unstable, the network keeps the weights and status it had before the run. |
 | FR-45 | MUST | If the network is already trained, or has unsaved changes, pressing Start first warns that retraining replaces its learned weights, and offers **Retrain this network**, **Save a copy first, then retrain**, or **Cancel**. Past history is always kept, and each history entry records which training run it came from. |
 | FR-46 | MUST | Every training run records its **seed**. Under Advanced, a seed can be entered so that a run can be reproduced exactly. With N trials, trial *k* uses seed + (k − 1). |
 | FR-47 | MUST | **Per-epoch tracking:** after every epoch the app records training loss, training accuracy, and test-set accuracy. This learning curve is stored in history and can be exported ([FR-62](#fr-6-results--csv-export)). |
@@ -230,7 +230,7 @@ These requirements define "correct."
 | EN-7 | MUST | The engine reports progress through a listener interface (batch, epoch, metrics) and checks a cancellation token between batches. It has **no** dependency on Swing, files, or the CLI. |
 | EN-8 | MUST | Deterministic: the same seed, data, and settings give bit-identical weights on the same JVM. |
 | EN-9 | MUST | Performance: one epoch of 784-64-64-10 on the 60,000-image MNIST training set takes ≤ 30 s on the development machine. |
-| EN-10 | SHOULD | Numerical safety: if training produces NaN/Infinity, the run stops and the user sees "Training became unstable. Try a smaller learning rate." |
+| EN-10 | MUST | Numerical safety: if training produces NaN/Infinity, that trial stops and is recorded as **unstable** (with the epochs it finished), and the run moves on to the next trial ([FR-44](#fr-4-training)). The summary explains it in plain words, e.g. "Trial 2 became unstable: the numbers got too big for the network to learn. This often happens with very deep networks or a big learning rate." |
 
 ---
 
@@ -258,21 +258,25 @@ The log lives in `workspace/results/`, with one pair of files per test dataset (
 
 ```
 timestamp, network_name, hidden_layers, layer_sizes, total_params, epochs, batch_size,
-learning_rate, run_id, trial, trials_in_run, seed, train_seconds, test_dataset, test_images,
+learning_rate, run_id, trial, trials_in_run, seed, outcome, train_seconds, test_dataset, test_images,
 correct, incorrect, accuracy_pct, acc_class_0 … acc_class_9
 ```
 
 - `layer_sizes` is written as e.g. `64|64|64`, or `none` for 0 hidden layers. Pipes avoid clashing with the comma separator.
 - `trial` is `-` for a test run on its own.
+- `outcome` is `completed`, `unstable` (the trial's training broke down; see EN-10), or `-` for a test on its own.
+  An unstable row has empty test columns (`test_images` through the per-class columns).
 - Percentages have 2 decimal places.
 
-**`<dataset>_runs.csv`**: one row per completed experiment run. **This is the file to graph.**
+**`<dataset>_runs.csv`**: one row per finished experiment run (not cancelled ones). **This is the file to graph.**
 
 ```
 timestamp, network_name, hidden_layers, layer_sizes, total_params, epochs, batch_size,
-learning_rate, run_id, trials, avg_accuracy_pct, min_accuracy_pct, max_accuracy_pct,
+learning_rate, run_id, trials, completed_trials, unstable_trials, avg_accuracy_pct, min_accuracy_pct, max_accuracy_pct,
 stdev_accuracy_pct, best_trial, avg_train_seconds
 ```
+
+- The accuracy statistics and `best_trial` use completed trials only; they are empty if every trial was unstable.
 
 ### 6.2 Test detail CSV
 
