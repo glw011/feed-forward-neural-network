@@ -57,6 +57,24 @@ public final class Ui {
         return l;
     }
 
+    /**
+     * Quiet text that wraps to whatever width the layout gives it. Unlike an HTML label, it doesn't ask
+     * for the width of its whole text on one line, so it can't push the rest of a form off screen.
+     */
+    public static javax.swing.JTextArea wrappingNote(String text) {
+        javax.swing.JTextArea a = new javax.swing.JTextArea(text);
+        a.setColumns(20);
+        a.setLineWrap(true);
+        a.setWrapStyleWord(true);
+        a.setEditable(false);
+        a.setFocusable(false);
+        a.setOpaque(false);
+        a.setBorder(null);
+        a.setFont(javax.swing.UIManager.getFont("Label.font"));
+        a.putClientProperty(FlatClientProperties.STYLE, "foreground: $Label.disabledForeground; background: null");
+        return a;
+    }
+
     /** Ctrl on Windows/Linux, Cmd on macOS (Ctrl when there's no screen, e.g. in tests). */
     public static int menuShortcutMask() {
         try {
