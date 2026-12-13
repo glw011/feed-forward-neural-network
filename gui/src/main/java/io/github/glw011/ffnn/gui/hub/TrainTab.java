@@ -55,6 +55,8 @@ public final class TrainTab implements HubTab {
     private final JPanel outer = new ScrollablePanel(new java.awt.GridLayout(1, 2));
     private final JPanel panel = new JPanel(new GridBagLayout());
     private final JLabel settings = new JLabel();
+    private final JButton editSettings;
+    private final TrainingSettingsEditor settingsEditor;
     private final JSpinner trials = new JSpinner(new SpinnerNumberModel(1, SettingsLimits.MIN_TRIALS, SettingsLimits.MAX_TRIALS, 1));
     private final ValidatedField seed;
     private final JButton start;
@@ -69,6 +71,7 @@ public final class TrainTab implements HubTab {
         this.hub = hub;
         this.ctx = hub.app();
         this.m = ctx.messages();
+        settingsEditor = new TrainingSettingsEditor(m);
 
         seed = new ValidatedField(14, s -> {
             if (s.isBlank()) return Optional.empty();
@@ -111,18 +114,28 @@ public final class TrainTab implements HubTab {
         panel.add(Ui.note("<html>" + m.get("train.explain") + "</html>"), c);
         panel.add(settings, c);
         settings.setToolTipText(m.get("hub.settings.tip"));
+        editSettings = new JButton(m.get("train.editSettings"));
+        editSettings.setToolTipText(m.get("train.editSettings.tip"));
+        editSettings.addActionListener(e -> {
+            NetworkDocument doc = hub.doc();
+            if (doc != null && !hub.isBusy()) settingsEditor.open(panel, doc);
+        });
+        hub.changesNetwork(editSettings);
+        c.fill = GridBagConstraints.NONE;
+        panel.add(ctx.advanced().register(editSettings), c);
+        c.fill = GridBagConstraints.HORIZONTAL;
 
         c.gridwidth = 1;
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
         c.insets = new Insets(10, 0, 4, Ui.GAP);
-        c.gridy = 2;
+        c.gridy = 3;
         panel.add(new JLabel(m.get("train.trials")), c);
         c.gridx = 1;
         c.anchor = GridBagConstraints.WEST;
         panel.add(trials, c);
         c.gridx = 0;
-        c.gridy = 3;
+        c.gridy = 4;
         c.anchor = GridBagConstraints.NORTHWEST;
         panel.add(ctx.advanced().register(new JLabel(m.get("train.seed"))), c);
         c.gridx = 1;
@@ -132,7 +145,7 @@ public final class TrainTab implements HubTab {
         buttons.add(start);
         buttons.add(cancel);
         c.gridx = 0;
-        c.gridy = 4;
+        c.gridy = 5;
         c.gridwidth = 2;
         c.insets = new Insets(Ui.GAP, 0, 4, 0);
         panel.add(buttons, c);
@@ -309,5 +322,10 @@ public final class TrainTab implements HubTab {
         if (r.cancelled()) return m.get("train.last.stopped", r.trials().size(), r.trialsAsked());
         if (kept.isEmpty()) return m.get("train.last.allUnstable", r.trials().size());
         return m.get("train.last", r.trials().size(), Format.percent(kept.get().accuracy()), kept.get().trial());
+    }
+
+    /** For tests: the Advanced-only Edit training settings button. */
+    JButton editSettingsButton() {
+        return editSettings;
     }
 }
