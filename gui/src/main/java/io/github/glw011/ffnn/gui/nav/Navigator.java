@@ -65,6 +65,11 @@ public final class Navigator {
         return current == null || current.canLeave();
     }
 
+    /** Tells listeners the current screen's title or state changed (e.g. unsaved marker). */
+    public void refresh() {
+        if (current != null) listeners.forEach(l -> l.accept(current));
+    }
+
     /** Called with the new screen after every change. */
     public void addListener(Consumer<Screen> listener) {
         listeners.add(listener);

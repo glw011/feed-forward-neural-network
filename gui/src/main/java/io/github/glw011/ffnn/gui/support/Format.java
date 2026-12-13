@@ -43,6 +43,11 @@ public final class Format {
         }
     }
 
+    /** A decimal as typed: 0.1 → "0.1", 0.05 → "0.05". */
+    public static String decimal(double v) {
+        return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
+    }
+
     public static String number(long n) {
         return String.format(Locale.getDefault(), "%,d", n);
     }
