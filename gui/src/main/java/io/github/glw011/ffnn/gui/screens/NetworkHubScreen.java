@@ -207,9 +207,10 @@ public final class NetworkHubScreen implements Screen {
         structure.setText(m.get("hub.structure", layersText, Format.number(doc.structure().parameterCount())));
         TrainingSettings t = doc.settings();
         settings.setText(m.get("hub.settings", t.epochs(), t.batchSize(), Format.decimal(t.learningRate())));
-        Optional<TestRecord> best = doc.history().bestTest(), latest = doc.history().latestTest();
-        scores.setText(best.isEmpty() ? m.get("hub.notTested")
-                : m.get("hub.scores", Format.percent(best.get().accuracy()), Format.percent(latest.get().accuracy())));
+        Optional<TestRecord> best = doc.history().bestTest(), current = doc.currentScore();
+        if (best.isEmpty()) scores.setText(m.get("hub.notTested"));
+        else if (current.isEmpty()) scores.setText(m.get("hub.scores.bestOnly", Format.percent(best.get().accuracy())));
+        else scores.setText(m.get("hub.scores", Format.percent(current.get().accuracy()), Format.percent(best.get().accuracy())));
         diagram.setLayers(doc.structure().inputSize(), doc.structure().hiddenSizes(), doc.structure().outputSize());
         banner.setVisible(s == TrainingStatus.NEEDS_RETRAINING);
         hub.refresh();

@@ -57,6 +57,12 @@ public final class NetworkDocument {
     public WeightsOrigin weightsOrigin() { return weightsOrigin; }
 
     /** Settings that actually produced the current weights (may differ from {@link #settings()} when NEEDS_RETRAINING). */
+    /** The latest test of the weights the network has now, if they've been tested. */
+    public java.util.Optional<TestRecord> currentScore() {
+        if (!status.hasLearnedWeights()) return java.util.Optional.empty();
+        return history.latestTestOf(weightsOrigin);
+    }
+
     public TrainingSettings settingsOfCurrentWeights() {
         return history.run(weightsOrigin).map(TrainingRun::settings).orElse(null);
     }

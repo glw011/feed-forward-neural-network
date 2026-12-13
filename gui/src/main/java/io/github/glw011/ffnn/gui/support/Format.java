@@ -48,6 +48,14 @@ public final class Format {
         return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
     }
 
+    /** 75.4 → "1 min 15 s", 9.2 → "9 s", 3725 → "1 h 02 min". */
+    public static String duration(double seconds) {
+        long s = Math.max(0, Math.round(seconds));
+        if (s < 60) return s + " s";
+        if (s < 3600) return (s / 60) + " min " + String.format(Locale.ROOT, "%02d", s % 60) + " s";
+        return (s / 3600) + " h " + String.format(Locale.ROOT, "%02d", (s % 3600) / 60) + " min";
+    }
+
     public static String number(long n) {
         return String.format(Locale.getDefault(), "%,d", n);
     }

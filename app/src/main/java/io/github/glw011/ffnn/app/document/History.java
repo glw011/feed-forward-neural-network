@@ -35,6 +35,14 @@ public final class History {
         return tests.isEmpty() ? Optional.empty() : Optional.of(tests.get(tests.size() - 1));
     }
 
+    /** The most recent test of the weights from {@code origin} (null origin = imported weights). */
+    public Optional<TestRecord> latestTestOf(WeightsOrigin origin) {
+        for (int i = tests.size() - 1; i >= 0; i--) {
+            if (java.util.Objects.equals(tests.get(i).origin(), origin)) return Optional.of(tests.get(i));
+        }
+        return Optional.empty();
+    }
+
     public Optional<TestRecord> bestTest() {
         return tests.stream().max(Comparator.comparingDouble(TestRecord::accuracy));
     }

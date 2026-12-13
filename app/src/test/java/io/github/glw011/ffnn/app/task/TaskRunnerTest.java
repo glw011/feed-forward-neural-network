@@ -109,4 +109,23 @@ class TaskRunnerTest {
             assertThat(rec.progress).containsExactly(1, 5, 9, 10);
         }
     }
+
+    @Test
+    void eventsAreNeverDroppedAndKeepTheirOrder() throws Exception {
+        long[] clock = {0};
+        try (TaskRunner throttled = new TaskRunner(Runnable::run, 100, () -> clock[0])) {
+            Recorder<String, String> rec = new Recorder<>();
+            throttled.submit(ctx -> {
+                ctx.progress("p1");      // sent (first)
+                ctx.progress("p2");      // held
+                ctx.event("E1");         // flushes p2, then E1
+                ctx.progress("p3");      // held (too soon)
+                ctx.event("E2");
+                ctx.event("E3");
+                return "done";
+            }, rec);
+            assertThat(rec.await()).isEqualTo("success");
+            assertThat(rec.progress).containsExactly("p1", "p2", "E1", "p3", "E2", "E3");
+        }
+    }
 }

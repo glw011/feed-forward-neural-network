@@ -9,7 +9,13 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetSamples;
 import io.github.glw011.ffnn.app.document.EpochRecord;
+import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.document.TrainingRun;
 import io.github.glw011.ffnn.app.task.Task;
@@ -18,6 +24,7 @@ import io.github.glw011.ffnn.engine.core.CancelledException;
 import io.github.glw011.ffnn.engine.eval.Evaluator;
 import io.github.glw011.ffnn.engine.eval.TestResult;
 import io.github.glw011.ffnn.engine.model.Network;
+import io.github.glw011.ffnn.engine.model.NetworkStructure;
 import io.github.glw011.ffnn.engine.train.EpochMetrics;
 import io.github.glw011.ffnn.engine.train.Samples;
 import io.github.glw011.ffnn.engine.train.Trainer;
@@ -57,9 +64,33 @@ public final class ExperimentService {
         this.trainer = trainer;
     }
 
+    /**
+     * An experiment on {@code doc} with its current structure and settings, as a task. Reads the
+     * document now (call on the UI thread); the data is loaded when the task runs.
+     */
+    public Task<ExperimentEvent, ExperimentResult> task(NetworkDocument doc, int trials, Long seed, DatasetOption data) {
+        NetworkStructure structure = doc.structure();
+        TrainingSettings settings = doc.settings();
+        Set<String> usedRunIds = doc.history().trainingRuns().stream().map(TrainingRun::runId).collect(Collectors.toSet());
+        return ctx -> {
+            Samples training = new DatasetSamples(data.training().get());
+            ctx.token().throwIfCancelled();
+            Samples test = new DatasetSamples(data.test().get());
+            ExperimentRequest req = new ExperimentRequest(structure, settings, trials, seed, training, test,
+                    data.testName(), usedRunIds);
+            return run(req, e -> deliver(ctx, e), ctx.token());
+        };
+    }
+
+    /** Progress updates may be thinned out; "trial finished" events must all arrive. */
+    private static void deliver(io.github.glw011.ffnn.app.task.TaskContext<ExperimentEvent> ctx, ExperimentEvent e) {
+        if (e instanceof ExperimentEvent.Progress) ctx.progress(e);
+        else ctx.event(e);
+    }
+
     /** The experiment as a task for {@link io.github.glw011.ffnn.app.task.TaskRunner}. */
     public Task<ExperimentEvent, ExperimentResult> task(ExperimentRequest request) {
-        return ctx -> run(request, ctx::progress, ctx.token());
+        return ctx -> run(request, e -> deliver(ctx, e), ctx.token());
     }
 
     /**

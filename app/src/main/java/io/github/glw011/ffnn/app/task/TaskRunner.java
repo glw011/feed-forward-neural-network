@@ -85,6 +85,12 @@ public final class TaskRunner implements AutoCloseable {
                     held.set(event);
                 }
             }
+
+            @Override public void event(P event) {
+                P pending = held.getAndSet(null);
+                if (pending != null) callbacks.execute(() -> listener.onProgress(pending));
+                callbacks.execute(() -> listener.onProgress(event));
+            }
         };
         worker.execute(() -> {
             Runnable finish;

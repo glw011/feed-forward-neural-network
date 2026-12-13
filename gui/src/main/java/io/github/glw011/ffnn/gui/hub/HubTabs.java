@@ -8,6 +8,7 @@ public final class HubTabs {
 
     public static List<HubTab> create(HubContext hub) {
         return List.of(
+                new TrainTab(hub)
         );
     }
 }

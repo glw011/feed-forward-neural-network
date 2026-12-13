@@ -216,6 +216,26 @@ class ExperimentServiceTest {
         assertThat(doc.network().layer(0).weights()[0][0]).isEqualTo(before);
         assertThat(doc.history().trainingRuns()).hasSize(1);
         assertThat(doc.history().tests()).hasSize(1);
+        assertThat(doc.currentScore()).isEmpty(); // untrained: the cancelled trial's test isn't "its" score
+    }
+
+    @Test
+    void currentScoreIsTheKeptTrialsTestEvenAfterACancelledRun() {
+        NetworkDocument doc = doc();
+        ExperimentResult first = service(REAL).run(request(2, 1L), e -> {}, CancellationToken.NONE);
+        first.applyTo(doc);
+        double kept = first.keptTrial().orElseThrow().accuracy();
+        assertThat(doc.currentScore().orElseThrow().accuracy()).isEqualTo(kept);
+
+        CancellationToken token = new CancellationToken();
+        ExperimentService.TrainFunction cancelOnTrial2 = (n, s, set, seed, l, tok) -> {
+            if (seed == (31 ^ ExperimentService.SHUFFLE_SALT)) token.cancel();
+            return REAL.train(n, s, set, seed, l, tok);
+        };
+        ExperimentRequest req = ExperimentRequest.forDocument(doc, 2, 30L, TRAIN, TEST, "points-test");
+        service(cancelOnTrial2).run(req, e -> {}, token).applyTo(doc);
+        assertThat(doc.history().tests()).hasSize(3);
+        assertThat(doc.currentScore().orElseThrow().accuracy()).isEqualTo(kept);
     }
 
     @Test
@@ -238,6 +258,22 @@ class ExperimentServiceTest {
     }
 
     @Test
+    void everyTrialFinishedEventSurvivesAThrottledRunner() throws Exception {
+        List<ExperimentEvent> events = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.concurrent.CompletableFuture<ExperimentResult> done = new java.util.concurrent.CompletableFuture<>();
+        try (var runner = new io.github.glw011.ffnn.app.task.TaskRunner(Runnable::run, 10_000)) {
+            runner.submit(service(REAL).task(request(3, 1L)), new io.github.glw011.ffnn.app.task.TaskListener<>() {
+                @Override public void onProgress(ExperimentEvent e) { events.add(e); }
+                @Override public void onSuccess(ExperimentResult r) { done.complete(r); }
+                @Override public void onFailure(Throwable t) { done.completeExceptionally(t); }
+            });
+            assertThat(done.get(30, java.util.concurrent.TimeUnit.SECONDS).trials()).hasSize(3);
+        }
+        assertThat(events).filteredOn(e -> e instanceof ExperimentEvent.TrialFinished)
+                .extracting(e -> ((ExperimentEvent.TrialFinished) e).result().trial()).containsExactly(1, 2, 3);
+    }
+
+    @Test
     void testServiceRecordsTrialDash() throws Exception {
         NetworkDocument doc = doc();
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> TestService.request(doc, TEST, "points-test"))
@@ -249,6 +285,7 @@ class ExperimentServiceTest {
                 .run(new io.github.glw011.ffnn.app.task.TaskContext<>() {
                     public CancellationToken token() { return CancellationToken.NONE; }
                     public void progress(TestService.Progress p) { progress.add(p); }
+                    public void event(TestService.Progress p) { progress.add(p); }
                 });
         assertThat(rec.trial()).isNull();
         assertThat(rec.trialLabel()).isEqualTo("-");
