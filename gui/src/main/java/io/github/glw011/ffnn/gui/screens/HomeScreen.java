@@ -12,7 +12,6 @@ import java.util.stream.Collectors;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
@@ -22,6 +21,7 @@ import io.github.glw011.ffnn.app.persist.NetworkSummary;
 import io.github.glw011.ffnn.gui.AppContext;
 import io.github.glw011.ffnn.gui.nav.Screen;
 import io.github.glw011.ffnn.gui.session.NetworkOpener;
+import io.github.glw011.ffnn.gui.help.GlossaryWindow;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Ui;
 
@@ -50,8 +50,7 @@ public final class HomeScreen implements Screen {
 
         JButton help = new JButton(m.get("home.help"));
         help.setToolTipText(m.get("home.help.tip"));
-        help.addActionListener(e -> JOptionPane.showMessageDialog(panel, m.get("help.comingSoon"), m.get("home.help"),
-                JOptionPane.INFORMATION_MESSAGE));
+        help.addActionListener(e -> GlossaryWindow.show(panel, m, null));
 
         recent.setLayout(new BoxLayout(recent, BoxLayout.Y_AXIS));
 
