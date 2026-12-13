@@ -1,6 +1,6 @@
-package src.network.components.activations;
+package io.github.glw011.ffnn.engine.activations;
 
-import src.network.components.activations.common.ActivFun;
+import io.github.glw011.ffnn.engine.activations.common.ActivFun;
 
 public class SoftmaxCCE implements ActivFun {
     @Override 

@@ -1,4 +1,4 @@
-package src.network.components.activations.common;
+package io.github.glw011.ffnn.engine.activations.common;
 
 public interface ActivFun {
     double[] apply(double[] preActivs);

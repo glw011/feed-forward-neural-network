@@ -1,4 +1,4 @@
-package src.network.training;
+package io.github.glw011.ffnn.engine.training;
 
 public class LayerGrads {
     double[] error;

@@ -1,6 +1,6 @@
-package src.network.components.activations;
+package io.github.glw011.ffnn.engine.activations;
 
-import src.network.components.activations.common.ActivFun;
+import io.github.glw011.ffnn.engine.activations.common.ActivFun;
 
 public class ReluActivation implements ActivFun {
     @Override
@@ -24,8 +24,8 @@ public class ReluActivation implements ActivFun {
     }
 
     @Override
-    public double[] loss(double[] logits, double[] target) {
-        /* TODO */
-        return target;
+    public double loss(double[] logits, double[] target) {
+        // ReLU is only used for hidden layers, which have no loss of their own
+        throw new UnsupportedOperationException("ReLU has no associated loss function");
     }
 }

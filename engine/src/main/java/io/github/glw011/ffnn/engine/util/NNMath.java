@@ -1,4 +1,4 @@
-package src.network.util;
+package io.github.glw011.ffnn.engine.util;
 
 
 public class NNMath {

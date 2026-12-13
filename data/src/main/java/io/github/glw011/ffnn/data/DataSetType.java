@@ -1,4 +1,4 @@
-package src.network.data;
+package io.github.glw011.ffnn.data;
 
 public enum DataSetType {
     TEST, 

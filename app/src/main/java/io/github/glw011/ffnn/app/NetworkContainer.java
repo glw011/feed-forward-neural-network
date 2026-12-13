@@ -1,18 +1,19 @@
-package src.network.components;
+package io.github.glw011.ffnn.app;
 
 import java.util.Random;
 
-import src.network.config.TrainingConfig;
-import src.network.config.TestingConfig;
-import src.network.data.DataSet;
-import src.network.data.DataSetType;
-import src.network.stats.NetworkTracker;
-import src.network.stats.NetworkTrainTracker;
-import src.network.training.Gradients;
+import io.github.glw011.ffnn.engine.components.NeuralNetwork;
+import io.github.glw011.ffnn.engine.config.TrainingConfig;
+import io.github.glw011.ffnn.engine.config.TestingConfig;
+import io.github.glw011.ffnn.data.DataSet;
+import io.github.glw011.ffnn.data.DataSetType;
+import io.github.glw011.ffnn.engine.stats.NetworkTracker;
+import io.github.glw011.ffnn.engine.stats.NetworkTrainTracker;
+import io.github.glw011.ffnn.engine.training.Gradients;
 
-import static src.network.components.NeuralNetwork.feedForward;
-import static src.network.components.NeuralNetwork.backPropagate;
-import static src.network.components.NeuralNetwork.classifyOutput;
+import static io.github.glw011.ffnn.engine.components.NeuralNetwork.feedForward;
+import static io.github.glw011.ffnn.engine.components.NeuralNetwork.backPropagate;
+import static io.github.glw011.ffnn.engine.components.NeuralNetwork.classifyOutput;
 
 public class NetworkContainer {
     NeuralNetwork network;

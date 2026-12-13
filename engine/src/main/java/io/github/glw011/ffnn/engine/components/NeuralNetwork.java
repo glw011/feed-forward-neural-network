@@ -1,14 +1,11 @@
-package src.network.components;
+package io.github.glw011.ffnn.engine.components;
 
 import java.util.Random;
 
-import src.network.components.activations.ActivFunType;
-import src.network.config.NetworkConfig;
-import src.network.data.DataSet;
-import src.network.persist.LayersSnapshot;
-import src.network.persist.NetworkSnapshot;
-import src.network.training.Gradients;
-import src.network.training.LayerGrads;
+import io.github.glw011.ffnn.engine.activations.ActivFunType;
+import io.github.glw011.ffnn.engine.config.NetworkConfig;
+import io.github.glw011.ffnn.engine.training.Gradients;
+import io.github.glw011.ffnn.engine.training.LayerGrads;
 
 public class NeuralNetwork {
     String name;
@@ -300,41 +297,7 @@ public class NeuralNetwork {
     /* TODO: not yet implemented */
     public void adjustOutputSize(int newSize) {}
 
-    public void saveNetwork(String filename) {
-        new NetworkSnapshot(this.name, 
-                            this.config, 
-                            this.hiddenLayers, 
-                            this.outputLayer, 
-                            this.isTrained)
-                    .saveSnapshot(filename);
-
-        /* TODO: verify logic */
-        
-        // checks for `$WORK_DIR/resources/networks/` directory and create if does not exist
-        // then writes snapshot to disk in `/resources/networks/`
-    }
-
-    public static NeuralNetwork loadNetwork(String name) {
-        NeuralNetwork network = new NeuralNetwork();
-
-        NetworkSnapshot snapshot = NetworkSnapshot.loadSnapshot(name);
-        network.name = snapshot.name();
-        network.config = snapshot.copyConfig();
-
-        LayersSnapshot layers = snapshot.layersSnapshot();
-        network.hiddenLayers = layers.hiddenLayers();
-        network.outputLayer = layers.outputLayer();
-
-        return network;
-    }
-
-    public static NetworkContainer defaultMnistNetwork() {
-        NeuralNetwork network = new NeuralNetwork("Default MNIST Digit Classifier", NetworkConfig.defaultMnistConfig());
-        network.randomizeWeights();
-
-        DataSet trainData = DataSet.defaultMnistTrainingSet();
-        DataSet testData = DataSet.defaultMnistTestingSet();
-
-        return new NetworkContainer(network, trainData, testData);
-    }
+    // Persistence (save/load) and the default MNIST network moved out of the engine:
+    // they are re-implemented in the app layer (roadmap 3.3) since the engine must not
+    // depend on file I/O or datasets.
 }

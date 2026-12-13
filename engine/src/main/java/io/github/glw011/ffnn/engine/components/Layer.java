@@ -1,10 +1,10 @@
-package src.network.components;
+package io.github.glw011.ffnn.engine.components;
 
 import java.util.function.DoubleUnaryOperator;
 import java.util.function.Function;
 
-import src.network.util.NNMath;
-import src.network.components.activations.*;
+import io.github.glw011.ffnn.engine.util.NNMath;
+import io.github.glw011.ffnn.engine.activations.*;
 
 public class Layer {
     int prevLayerSize;

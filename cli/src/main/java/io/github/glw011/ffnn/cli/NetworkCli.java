@@ -1,4 +1,4 @@
-package src.interfaces.cli;
+package io.github.glw011.ffnn.cli;
 
 import java.io.Console;
 import java.io.FileNotFoundException;
@@ -11,11 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import src.network.config.NetworkConfig;
-import src.network.data.DataSet;
-import src.network.data.DataSetType;
-import src.network.components.NeuralNetwork;
-import src.network.components.NetworkContainer;
+import io.github.glw011.ffnn.engine.config.NetworkConfig;
+import io.github.glw011.ffnn.data.DataSet;
+import io.github.glw011.ffnn.data.DataSetType;
+import io.github.glw011.ffnn.engine.components.NeuralNetwork;
+import io.github.glw011.ffnn.app.NetworkContainer;
 
  /*
     USER STORIES

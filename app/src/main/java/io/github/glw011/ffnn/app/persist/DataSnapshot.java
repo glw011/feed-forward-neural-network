@@ -1,5 +1,5 @@
-package src.network.persist;
+package io.github.glw011.ffnn.app.persist;
 
-import src.network.data.DataSet;
+import io.github.glw011.ffnn.data.DataSet;
 
 public record DataSnapshot(DataSet trainingData, DataSet testingData) {}

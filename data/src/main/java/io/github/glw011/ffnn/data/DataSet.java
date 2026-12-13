@@ -1,4 +1,4 @@
-package src.network.data;
+package io.github.glw011.ffnn.data;
 
 import java.io.BufferedReader;
 import java.io.FileReader;

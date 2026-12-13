@@ -1,4 +1,4 @@
-package src.network.stats;
+package io.github.glw011.ffnn.engine.stats;
 
 import java.util.ArrayList;
 

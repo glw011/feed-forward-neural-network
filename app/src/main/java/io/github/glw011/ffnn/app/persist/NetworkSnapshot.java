@@ -1,8 +1,8 @@
-package src.network.persist;
+package io.github.glw011.ffnn.app.persist;
 
-import src.network.components.Layer;
-import src.network.components.activations.ActivFunType;
-import src.network.config.NetworkConfig;
+import io.github.glw011.ffnn.engine.components.Layer;
+import io.github.glw011.ffnn.engine.activations.ActivFunType;
+import io.github.glw011.ffnn.engine.config.NetworkConfig;
 
 public class NetworkSnapshot {
     String name;

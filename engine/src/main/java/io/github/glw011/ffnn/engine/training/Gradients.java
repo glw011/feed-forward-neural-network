@@ -1,6 +1,6 @@
-package src.network.training;
+package io.github.glw011.ffnn.engine.training;
 
-import src.network.config.NetworkConfig;
+import io.github.glw011.ffnn.engine.config.NetworkConfig;
 
 public class Gradients {
     LayerGrads[] hidLayer;

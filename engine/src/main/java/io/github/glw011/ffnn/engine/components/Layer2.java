@@ -1,10 +1,8 @@
-package src.network.components;
+package io.github.glw011.ffnn.engine.components;
 
-import java.util.function.DoubleUnaryOperator;
-import java.util.function.Function;
-
-import src.network.util.NNMath;
-import src.network.components.activations.*;
+import io.github.glw011.ffnn.engine.util.NNMath;
+import io.github.glw011.ffnn.engine.activations.*;
+import io.github.glw011.ffnn.engine.activations.common.ActivFun;
 
 public class Layer2 {
     int prevLayerSize;
@@ -16,8 +14,7 @@ public class Layer2 {
     double[] activations;
 
     ActivFunType activFunType;
-    Function<double[], double[]> activFun;
-    DoubleUnaryOperator activDeriv;
+    ActivFun activFun;
     
     public Layer2(int size, int prevLayerSize, ActivFunType activFun) {
         this.prevLayerSize = prevLayerSize;
@@ -27,8 +24,8 @@ public class Layer2 {
         
         this.activations = new double[size];
 
+        this.activFunType = activFun;
         this.activFun = activFun.function();
-        this.activDeriv = activFun.derivative();
     }
 
     public int size() {return this.size;}
