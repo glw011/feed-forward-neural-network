@@ -63,9 +63,9 @@ public record ExperimentResult(String runId, long baseSeed, int trialsAsked, Lis
         return Optional.of(Math.sqrt(ss / (c.size() - 1)));
     }
 
-    /** Average training time of all finished trials, in seconds. */
+    /** Average training time of completed trials, in seconds (unstable trials stop early, so they'd skew it). */
     public Optional<Double> averageTrainSeconds() {
-        return trials.stream().mapToDouble(t -> t.run().trainSeconds()).average().stream().boxed().findFirst();
+        return completed().stream().mapToDouble(t -> t.run().trainSeconds()).average().stream().boxed().findFirst();
     }
 
     /**
