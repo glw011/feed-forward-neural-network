@@ -127,7 +127,8 @@ instances derived from the seed.
 | `ExperimentService` | Runs N trials as a `Task<ExperimentResult>`: re-initialize, train, evaluate each epoch, keep the best weights, roll back on cancel (FR-41…47). |
 | `TestService`, `InferenceService` | Run a test on its own; predict a single preprocessed image. |
 | `ResultsLog` | Appends trial and run rows to the per-dataset CSVs. If a file is locked, it retries and queues the write (FR-65). |
-| `CsvExporter`s | `TestDetailExporter`, `LearningCurveExporter`, `WeightsCsvExporter`/`Importer`. All share a small `CsvWriter` (UTF-8 BOM, quoting). |
+| `CsvExporter`s | `TestDetailsExporter`, `LearningCurveExporter` (registry: `Exporters`). They share a small `CsvWriter` (UTF-8 BOM, quoting). |
+| `WeightsCsv` | Writes and reads weights and biases in the long format of SPEC §6.4. Import checks the exact shape (naming the difference) and that every value appears once; `importInto` changes the document only when the whole file is good, and records a `WeightsImport` in the history. |
 | `Task<T>` / `TaskRunner` | Background-work abstraction: progress events, cancellation, completion. The GUI adapts it to `SwingWorker`; the CLI runs it inline. |
 
 ### 4.4 `gui`

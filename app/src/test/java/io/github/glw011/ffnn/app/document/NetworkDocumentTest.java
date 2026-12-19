@@ -85,7 +85,7 @@ class NetworkDocumentTest {
     @Test
     void importedAndNeedsRetrainingStatusesAlsoBecomeNeedsRetraining() {
         NetworkDocument doc = newDoc();
-        doc.applyImportedWeights(Network.create(STRUCTURE, 3));
+        doc.applyImportedWeights(Network.create(STRUCTURE, 3), new WeightsImport(java.time.Instant.EPOCH, "w.csv"));
         assertThat(doc.status()).isEqualTo(TrainingStatus.TRAINED_IMPORTED);
         doc.updateTrainingSettings(new TrainingSettings(6, 32, 0.1));
         assertThat(doc.status()).isEqualTo(TrainingStatus.NEEDS_RETRAINING);
@@ -96,7 +96,7 @@ class NetworkDocumentTest {
     @Test
     void retrainingAfterSettingsChangeMakesItTrainedAgain() {
         NetworkDocument doc = newDoc();
-        doc.applyImportedWeights(Network.create(STRUCTURE, 3));
+        doc.applyImportedWeights(Network.create(STRUCTURE, 3), new WeightsImport(java.time.Instant.EPOCH, "w.csv"));
         doc.updateTrainingSettings(new TrainingSettings(6, 32, 0.1));
         TrainingRun r = run("run2", 1, doc.settings());
         doc.recordTrainingRun(r);

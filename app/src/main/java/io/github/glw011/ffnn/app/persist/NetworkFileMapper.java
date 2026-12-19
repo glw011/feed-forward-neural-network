@@ -39,7 +39,8 @@ final class NetworkFileMapper {
         return new Root(NetworkFile.FORMAT_VERSION, summary, AppConfig.get().version(), doc.name(), savedAt.toString(),
                 toFile(s), toFile(doc.settings()), doc.status().name(), toFile(doc.weightsOrigin()), weights, biases,
                 new HistoryDto(doc.history().trainingRuns().stream().map(NetworkFileMapper::toFile).toList(),
-                        doc.history().tests().stream().map(NetworkFileMapper::toFile).toList()),
+                        doc.history().tests().stream().map(NetworkFileMapper::toFile).toList(),
+                        doc.history().imports().stream().map(i -> new NetworkFile.Import(i.importedAt().toString(), i.fileName())).toList()),
                 doc.trainingDataset());
     }
 
@@ -52,8 +53,13 @@ final class NetworkFileMapper {
                 : f.history().trainingRuns().stream().map(NetworkFileMapper::fromFile).toList();
         List<TestRecord> tests = f.history() == null || f.history().tests() == null ? List.of()
                 : f.history().tests().stream().map(NetworkFileMapper::fromFile).toList();
+        List<io.github.glw011.ffnn.app.document.WeightsImport> imports = f.history() == null || f.history().imports() == null
+                ? List.of()
+                : f.history().imports().stream()
+                        .map(i -> new io.github.glw011.ffnn.app.document.WeightsImport(Instant.parse(i.importedAt()), i.fileName()))
+                        .toList();
         return new NetworkDocument(f.name(), network, fromFile(f.trainingSettings()), TrainingStatus.valueOf(f.status()),
-                fromFile(f.weightsOrigin()), new History(runs, tests), f.trainingDataset());
+                fromFile(f.weightsOrigin()), new History(runs, tests, imports), f.trainingDataset());
     }
 
     private static Structure toFile(NetworkStructure s) {

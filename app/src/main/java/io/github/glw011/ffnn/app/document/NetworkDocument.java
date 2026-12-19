@@ -82,7 +82,11 @@ public final class NetworkDocument {
     /** The latest test of the weights the network has now, if they've been tested. */
     public java.util.Optional<TestRecord> currentScore() {
         if (!status.hasLearnedWeights()) return java.util.Optional.empty();
-        return history.latestTestOf(weightsOrigin);
+        java.util.Optional<TestRecord> latest = history.latestTestOf(weightsOrigin);
+        if (weightsOrigin != null) return latest;
+        // Imported weights have no trial: only a test taken since the latest import is theirs.
+        java.util.Optional<java.time.Instant> since = history.latestImport().map(WeightsImport::importedAt);
+        return latest.filter(t -> since.isEmpty() || !t.timestamp().isBefore(since.get()));
     }
 
     public TrainingSettings settingsOfCurrentWeights() {
@@ -137,11 +141,18 @@ public final class NetworkDocument {
         changed();
     }
 
-    /** Replaces the weights with imported ones and marks the network TRAINED_IMPORTED. */
-    public void applyImportedWeights(Network imported) {
+    /**
+     * Replaces the weights with imported ones, marks the network TRAINED_IMPORTED, and records the import in
+     * the history (FR-92).
+     *
+     * @throws IllegalArgumentException if {@code imported} doesn't have exactly this network's shape
+     */
+    public void applyImportedWeights(Network imported, WeightsImport entry) {
+        java.util.Objects.requireNonNull(entry);
         network.copyParametersFrom(imported);
         weightsOrigin = null;
         status = TrainingStatus.TRAINED_IMPORTED;
+        history.add(entry);
         changed();
     }
 

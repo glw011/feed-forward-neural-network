@@ -299,14 +299,16 @@ epoch, train_loss, train_accuracy_pct, test_accuracy_pct, seconds
 In long format, which is easy to read and to round-trip:
 
 ```
-# digit-lab-weights v1, structure=784-64-10
+# ffnn-weights v1, structure=784-64-10
 layer, neuron, input, value
 1, 0, 0, 0.0123      ← weight from input 0 to neuron 0 of layer 1
 1, 0, bias, 0.0      ← bias of neuron 0 of layer 1
 …
 ```
 
-Layer 1 is the first hidden layer (or the output layer if there are no hidden layers).
+Layer 1 is the first hidden layer (or the output layer if there are no hidden layers). The tag `ffnn-weights`
+stays the same when the app is renamed, so files keep working; on import any `<name>-weights v1` tag is
+accepted. Values are written at full precision, so importing a file gives back exactly the same network.
 
 ### 6.5 Saved network (`.nnet.json`)
 
