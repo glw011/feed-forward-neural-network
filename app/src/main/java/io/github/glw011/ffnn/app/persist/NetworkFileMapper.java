@@ -39,7 +39,8 @@ final class NetworkFileMapper {
         return new Root(NetworkFile.FORMAT_VERSION, summary, AppConfig.get().version(), doc.name(), savedAt.toString(),
                 toFile(s), toFile(doc.settings()), doc.status().name(), toFile(doc.weightsOrigin()), weights, biases,
                 new HistoryDto(doc.history().trainingRuns().stream().map(NetworkFileMapper::toFile).toList(),
-                        doc.history().tests().stream().map(NetworkFileMapper::toFile).toList()));
+                        doc.history().tests().stream().map(NetworkFileMapper::toFile).toList()),
+                doc.trainingDataset());
     }
 
     static NetworkDocument fromFile(Root f) {
@@ -52,7 +53,7 @@ final class NetworkFileMapper {
         List<TestRecord> tests = f.history() == null || f.history().tests() == null ? List.of()
                 : f.history().tests().stream().map(NetworkFileMapper::fromFile).toList();
         return new NetworkDocument(f.name(), network, fromFile(f.trainingSettings()), TrainingStatus.valueOf(f.status()),
-                fromFile(f.weightsOrigin()), new History(runs, tests));
+                fromFile(f.weightsOrigin()), new History(runs, tests), f.trainingDataset());
     }
 
     private static Structure toFile(NetworkStructure s) {

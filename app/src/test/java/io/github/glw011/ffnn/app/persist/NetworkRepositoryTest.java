@@ -104,6 +104,19 @@ class NetworkRepositoryTest {
     }
 
     @Test
+    void remembersTheTrainingDatasetAndOlderFilesMeanMnist() throws IOException {
+        repo.save(NetworkDocument.createNew("Letters", STRUCTURE, new TrainingSettings(3, 16, 0.05), 5, "my-letters"));
+        assertThat(repo.load("Letters").trainingDataset()).isEqualTo("my-letters");
+
+        repo.save(NetworkDocument.createNew("Old", STRUCTURE, new TrainingSettings(3, 16, 0.05), 5));
+        Path file = repo.fileFor("Old");
+        String json = Files.readString(file);
+        assertThat(json).contains(",\"trainingDataset\":\"mnist-training\"");
+        Files.writeString(file, json.replace(",\"trainingDataset\":\"mnist-training\"", ""));   // as saved before custom datasets
+        assertThat(repo.load("Old").trainingDataset()).isEqualTo("mnist-training");
+    }
+
+    @Test
     void fileHasVersionFieldsAndIgnoresUnknownFields() throws IOException {
         repo.save(trainedDoc("Net"));
         Path file = repo.fileFor("Net");

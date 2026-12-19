@@ -12,10 +12,12 @@ final class NetworkFile {
 
     static final int FORMAT_VERSION = 1;
 
-    /** Field order matters: {@code formatVersion} and {@code summary} come first so listing can stop early. */
+    /**
+     * {@code trainingDataset} (added with custom datasets) is the id of the dataset the network learns from; missing means MNIST.
+     * Field order matters: {@code formatVersion} and {@code summary} come first so listing can stop early. */
     record Root(int formatVersion, Summary summary, String appVersion, String name, String savedAt,
                 Structure structure, Settings trainingSettings, String status, Origin weightsOrigin,
-                double[][][] weights, double[][] biases, HistoryDto history) {}
+                double[][][] weights, double[][] biases, HistoryDto history, String trainingDataset) {}
 
     record Summary(String name, int hiddenLayers, List<Integer> hiddenSizes, String structure, String status,
                    Double bestAccuracy, int tests) {}

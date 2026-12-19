@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
+import io.github.glw011.ffnn.app.data.DatasetLibrary;
 import io.github.glw011.ffnn.engine.model.Network;
 import io.github.glw011.ffnn.engine.model.NetworkStructure;
 import io.github.glw011.ffnn.engine.train.TrainingSettings;
@@ -22,12 +23,24 @@ public final class NetworkDocument {
     private TrainingStatus status;
     private WeightsOrigin weightsOrigin;
     private final History history;
+    private final String trainingDataset;
     private boolean dirty;
     private final List<Consumer<NetworkDocument>> listeners = new CopyOnWriteArrayList<>();
 
-    /** Restores a document exactly as saved. */
+    /** Restores a document exactly as saved, for a network that learns from the bundled MNIST training set. */
     public NetworkDocument(String name, Network network, TrainingSettings settings, TrainingStatus status,
                            WeightsOrigin weightsOrigin, History history) {
+        this(name, network, settings, status, weightsOrigin, history, DatasetLibrary.MNIST_TRAINING_ID);
+    }
+
+    /**
+     * Restores a document exactly as saved.
+     *
+     * @param trainingDataset id of the dataset it learns from ({@link DatasetLibrary}); null means MNIST training
+     */
+    public NetworkDocument(String name, Network network, TrainingSettings settings, TrainingStatus status,
+                           WeightsOrigin weightsOrigin, History history, String trainingDataset) {
+        this.trainingDataset = trainingDataset != null ? trainingDataset : DatasetLibrary.MNIST_TRAINING_ID;
         this.name = NameValidator.requireValid(name);
         this.network = Objects.requireNonNull(network);
         this.settings = Objects.requireNonNull(settings);
@@ -38,9 +51,15 @@ public final class NetworkDocument {
 
     /** A brand-new, untrained network with random weights from {@code seed}. Starts with unsaved changes. */
     public static NetworkDocument createNew(String name, NetworkStructure structure, TrainingSettings settings, long seed) {
+        return createNew(name, structure, settings, seed, DatasetLibrary.MNIST_TRAINING_ID);
+    }
+
+    /** A brand-new, untrained network that learns from the dataset with id {@code trainingDataset}. */
+    public static NetworkDocument createNew(String name, NetworkStructure structure, TrainingSettings settings, long seed,
+                                            String trainingDataset) {
         SettingsLimits.requireValid(settings);
         NetworkDocument doc = new NetworkDocument(name, Network.create(structure, seed), settings,
-                TrainingStatus.UNTRAINED, null, new History());
+                TrainingStatus.UNTRAINED, null, new History(), trainingDataset);
         doc.dirty = true;
         return doc;
     }
@@ -52,6 +71,9 @@ public final class NetworkDocument {
     public TrainingStatus status() { return status; }
     public History history() { return history; }
     public boolean isDirty() { return dirty; }
+
+    /** Id of the dataset this network learns from ({@link DatasetLibrary}). Fixed when the network is made. */
+    public String trainingDataset() { return trainingDataset; }
 
     /** The trial that produced the current weights, or null (untrained or imported). */
     public WeightsOrigin weightsOrigin() { return weightsOrigin; }

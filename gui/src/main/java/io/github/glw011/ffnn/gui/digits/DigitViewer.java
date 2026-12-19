@@ -41,7 +41,8 @@ import javax.swing.UIManager;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
+import io.github.glw011.ffnn.app.data.DatasetLibrary;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.data.Dataset;
@@ -87,12 +88,16 @@ public final class DigitViewer extends JDialog {
      * Opens the viewer for a test: loads its pictures in the background, then shows the window. Explains
      * instead when the pictures aren't available or aren't images.
      */
-    public static void open(Component parent, Messages m, NetworkDocument doc, TestRecord test) {
-        Optional<DatasetOption> option = DatasetOption.available().stream()
-                .filter(d -> d.testName().equals(test.datasetName())).findFirst();
+    public static void open(Component parent, Messages m, DatasetLibrary library, NetworkDocument doc, TestRecord test) {
+        Optional<DatasetInfo> option = library.findByName(test.datasetName());
         if (option.isEmpty()) {
             JOptionPane.showMessageDialog(parent, m.get("viewer.noData", test.datasetName()), m.get("viewer.title"),
                     JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (option.get().meta().image().isEmpty()) {
+            JOptionPane.showMessageDialog(parent, m.get("viewer.notImages", test.datasetName()),
+                    m.get("viewer.title"), JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         // Confidence for correct pictures needs the weights that took this test (tests only save it for mistakes).
@@ -102,8 +107,8 @@ public final class DigitViewer extends JDialog {
         Component root = SwingUtilities.getRoot(parent);
         if (root != null) root.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
         new SwingWorker<Dataset, Void>() {
-            @Override protected Dataset doInBackground() {
-                return option.get().test().get();
+            @Override protected Dataset doInBackground() throws java.io.IOException {
+                return library.load(option.get());
             }
 
             @Override protected void done() {

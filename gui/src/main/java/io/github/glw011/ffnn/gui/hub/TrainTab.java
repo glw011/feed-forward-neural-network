@@ -20,7 +20,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
+import io.github.glw011.ffnn.data.BundledDatasets;
 import io.github.glw011.ffnn.app.document.NameValidator;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.SettingsLimits;
@@ -55,6 +56,9 @@ public final class TrainTab implements HubTab {
     private final JPanel outer = new ScrollablePanel(new java.awt.GridLayout(1, 2));
     private final JPanel panel = new JPanel(new GridBagLayout());
     private final JLabel settings = new JLabel();
+    /** Which datasets it learns from and is tested on; shown only when one isn't the bundled MNIST. */
+    private final JLabel datasets = new JLabel();
+    private final JLabel explain = Ui.note(" ");
     private final JButton editSettings;
     private final TrainingSettingsEditor settingsEditor;
     private final JSpinner trials = new JSpinner(new SpinnerNumberModel(1, SettingsLimits.MIN_TRIALS, SettingsLimits.MAX_TRIALS, 1));
@@ -111,8 +115,15 @@ public final class TrainTab implements HubTab {
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
         c.insets = new Insets(4, 0, 4, 0);
-        panel.add(Ui.note("<html>" + m.get("train.explain") + "</html>"), c);
-        panel.add(settings, c);
+        explain.setText("<html>" + m.get("train.explain", Format.number(BundledDatasets.MNIST_TRAINING_SIZE)) + "</html>");
+        panel.add(explain, c);
+        JPanel info = new JPanel(new BorderLayout(0, 4));
+        info.add(settings, BorderLayout.NORTH);
+        info.add(datasets, BorderLayout.SOUTH);
+        datasets.setVisible(false);
+        datasets.setToolTipText(m.get("train.data.tip"));
+        hub.onTestDatasetChanged(this::showData);
+        panel.add(info, c);
         settings.setToolTipText(m.get("hub.settings.tip"));
         editSettings = new JButton(m.get("train.editSettings"));
         editSettings.setToolTipText(m.get("train.editSettings.tip"));
@@ -176,7 +187,32 @@ public final class TrainTab implements HubTab {
         return scroll;
     }
 
+    @Override public void onSelected() {
+        showData();
+    }
+
+    /** The datasets line, when a custom dataset is involved. */
+    private void showData() {
+        if (hub.doc() == null) return;
+        Optional<DatasetInfo> training = hub.trainingDataset();
+        int practiceSize = training.map(d -> d.meta().size()).orElse(BundledDatasets.MNIST_TRAINING_SIZE);
+        explain.setText("<html>" + m.get("train.explain", Format.number(practiceSize)) + "</html>");
+        DatasetInfo test = hub.testDataset();
+        boolean custom = training.isEmpty() || !training.get().bundled() || test == null || !test.bundled();
+        datasets.setVisible(custom);
+        if (custom) {
+            String learn = training.map(DatasetInfo::name).orElse(m.get("train.data.missing"));
+            String testName = test == null ? m.get("train.data.noTest") : test.name();
+            datasets.setText("<html>" + m.get("train.data", esc(learn), esc(testName)) + "</html>");
+        }
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
     @Override public void documentChanged(NetworkDocument doc) {
+        showData();
         TrainingSettings t = doc.settings();
         settings.setText("<html>" + m.get("hub.settings", t.epochs(), t.batchSize(), Format.decimal(t.learningRate())) + "</html>");
         if (running == null) {
@@ -200,9 +236,17 @@ public final class TrainTab implements HubTab {
         }
         int trialCount = (Integer) trials.getValue();
         Long seedValue = ctx.advanced().enabled() && !seed.text().isBlank() ? Long.parseLong(seed.text().trim()) : null;
-        DatasetOption data = DatasetOption.mnist();
+        if (hub.trainingDataset().isEmpty()) {
+            ctx.errors().show(panel, m.get("train.data.missing.what"), m.get("train.data.missing.todo"), null);
+            return;
+        }
+        DatasetInfo test = hub.testDataset();
+        if (test == null) {
+            ctx.errors().show(panel, m.get("test.noneFits.what"), m.get("test.noneFits.todo"), null);
+            return;
+        }
         try {
-            running = ctx.tasks().submit(service.task(doc, trialCount, seedValue, data), new Listener(doc, data));
+            running = ctx.tasks().submit(service.task(doc, trialCount, seedValue, ctx.datasets(), test), new Listener(doc, test));
         } catch (TaskBusyException e) {
             ctx.errors().show(panel, m.get("busy.what"), m.get("busy.todo"), null);
             return;
@@ -249,7 +293,7 @@ public final class TrainTab implements HubTab {
                         .or(() -> ctx.networks().findExisting(s.trim()).map(x -> m.get("hub.nameTaken", x))));
         if (name.isEmpty()) return false;
         NetworkDocument copy = new NetworkDocument(name.get(), doc.network().copy(), doc.settings(), doc.status(),
-                doc.weightsOrigin(), doc.history().copy());
+                doc.weightsOrigin(), doc.history().copy(), doc.trainingDataset());
         try {
             ctx.networks().save(copy);
             notice.setText(m.get("train.copy.saved", copy.name()));
@@ -277,9 +321,9 @@ public final class TrainTab implements HubTab {
     /** Receives the run's events on the event thread. */
     private final class Listener implements TaskListener<ExperimentEvent, ExperimentResult> {
         private final NetworkDocument doc;
-        private final DatasetOption data;
+        private final DatasetInfo data;
 
-        Listener(NetworkDocument doc, DatasetOption data) {
+        Listener(NetworkDocument doc, DatasetInfo data) {
             this.doc = doc;
             this.data = data;
         }
@@ -288,14 +332,14 @@ public final class TrainTab implements HubTab {
             if (event instanceof ExperimentEvent.Progress p) {
                 progress.update(p);
             } else if (event instanceof ExperimentEvent.TrialFinished f) {
-                showLogStatus(ctx.results().appendTrial(doc.name(), doc.structure(), data.testName(), f.result()));
+                showLogStatus(ctx.results().appendTrial(doc.name(), doc.structure(), data.name(), f.result()));
             }
         }
 
         @Override public void onSuccess(ExperimentResult result) {
             finished();
             result.applyTo(doc);
-            showLogStatus(ctx.results().appendRun(doc.name(), doc.structure(), data.testName(), result));
+            showLogStatus(ctx.results().appendRun(doc.name(), doc.structure(), data.name(), result));
             progress.setVisible(false);
             lastRun.setText("<html>" + shortSummary(result) + "</html>");
             Toolkit.getDefaultToolkit().beep();

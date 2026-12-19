@@ -240,7 +240,7 @@ public final class NetworkHubScreen implements Screen {
                 m.get("hub.saveAs.default", doc.name()), this::newNameProblem);
         if (newName.isEmpty()) return;
         NetworkDocument copy = new NetworkDocument(newName.get(), doc.network().copy(), doc.settings(), doc.status(),
-                doc.weightsOrigin(), doc.history().copy());
+                doc.weightsOrigin(), doc.history().copy(), doc.trainingDataset());
         try {
             ctx.networks().save(copy);
         } catch (IOException e) {
