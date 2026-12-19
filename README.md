@@ -2,7 +2,7 @@
 
 [![build](https://github.com/glw011/feed-forward-neural-network/actions/workflows/build.yml/badge.svg?branch=cc%2Fdev)](https://github.com/glw011/feed-forward-neural-network/actions/workflows/build.yml)
 
-A desktop app (working name **Digit Lab**) for designing, training, and testing simple
+A desktop app called **Bean Machine** for designing, training, and testing simple
 feed-forward neural networks on the [MNIST](https://en.wikipedia.org/wiki/MNIST_database)
 handwritten-digit dataset.
 
@@ -105,7 +105,7 @@ Notes:
 
 - The installers bundle their own Java runtime, so nothing needs to be installed first.
 - **Windows:** the `.msi` installs for the current user, with no administrator rights needed.
-- **Linux:** install with `sudo apt install ./digit-lab-<version>.deb`.
+- **Linux:** install with `sudo apt install ./bean-machine-<version>.deb`.
 - **macOS:** the `.dmg` isn't signed, so the first time, right-click the app and choose **Open**.
   macOS also needs a version that doesn't start with 0, so 0.x installers report version 1.0 inside the app
   bundle; the file name still has the real version.
