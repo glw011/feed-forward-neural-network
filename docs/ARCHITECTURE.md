@@ -143,7 +143,7 @@ instances derived from the seed.
 
 ### 4.5 `cli`
 
-`NetworkCli` moves here and is changed only enough to compile against `app` (FR-90).
+`NetworkCli` moves here and is changed only enough to compile against `app` (FR-90). Its old types (`NeuralNetwork`, `NetworkContainer`, `DataSet`, …) are thin stand-ins in `cli.legacy` that delegate to `engine`, `data` and `app`. The menus are not finished and the module is not packaged with the GUI.
 
 ---
 
