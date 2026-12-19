@@ -69,10 +69,17 @@ val jpackageTool = javaToolchains.launcherFor { languageVersion = JavaLanguageVe
 val fatJarTask = tasks.named<Jar>("fatJar")
 val installersDir = layout.buildDirectory.dir("installers")
 
+// jpackage bundles every file in --input, so give it a folder with only this build's jar (dist/ can still
+// hold jars from older versions or an earlier app name).
+val jpackageInput = tasks.register<Sync>("jpackageInput") {
+    from(fatJarTask)
+    into(layout.buildDirectory.dir("jpackage-input"))
+}
+
 tasks.register<Exec>("jpackage") {
     group = "distribution"
     description = "Builds a native installer for this OS that bundles a Java runtime."
-    dependsOn(fatJarTask)
+    dependsOn(fatJarTask, jpackageInput)
     val jar = fatJarTask.flatMap { it.archiveFile }
     val out = installersDir
     inputs.file(jar)
@@ -84,7 +91,7 @@ tasks.register<Exec>("jpackage") {
         "--name", appName,
         "--description", "Build, train, and test neural networks that read handwritten digits.",
         "--vendor", appName,
-        "--input", fatJarTask.get().destinationDirectory.get().asFile.absolutePath,
+        "--input", layout.buildDirectory.dir("jpackage-input").get().asFile.absolutePath,
         "--main-jar", fatJarTask.get().archiveFileName.get(),
         "--main-class", mainClassName,
         "--dest", out.get().asFile.absolutePath,
