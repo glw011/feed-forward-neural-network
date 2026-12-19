@@ -20,4 +20,7 @@ public interface HubTab {
 
     /** Called when the student switches to this tab. */
     default void onSelected() {}
+
+    /** Shown only in Advanced mode (FR-15). */
+    default boolean advancedOnly() { return false; }
 }

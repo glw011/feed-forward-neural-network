@@ -49,7 +49,10 @@ public final class NetworkHubScreen implements Screen {
     private final AppContext ctx;
     private final Messages m;
     private final HubContext hub;
-    private final List<HubTab> tabs;
+    /** Every tab, and the ones shown now (advanced-only tabs only appear in Advanced mode). */
+    private final List<HubTab> allTabs;
+    private final List<HubTab> tabs = new java.util.ArrayList<>();
+    private boolean syncingTabs;
     private final JPanel panel = new JPanel(new BorderLayout(0, Ui.GAP));
     private final JLabel name = Ui.heading("");
     private final Badge status = new Badge();
@@ -138,12 +141,12 @@ public final class NetworkHubScreen implements Screen {
         top.add(banner, BorderLayout.SOUTH);
         panel.add(top, BorderLayout.NORTH);
 
-        tabs = HubTabs.create(hub);
-        for (HubTab t : tabs) tabPane.addTab(t.title(), t.component());
+        allTabs = HubTabs.create(hub);
         tabPane.addChangeListener(e -> {
             int i = tabPane.getSelectedIndex();
-            if (i >= 0 && i < tabs.size()) tabs.get(i).onSelected();
+            if (!syncingTabs && i >= 0 && i < tabs.size()) tabs.get(i).onSelected();
         });
+        ctx.advanced().onChange(on -> syncTabs());
         tabPane.putClientProperty(FlatClientProperties.STYLE, "font: +2");
         panel.add(tabPane, BorderLayout.CENTER);
 
@@ -214,8 +217,36 @@ public final class NetworkHubScreen implements Screen {
         diagram.setLayers(doc.structure().inputSize(), doc.structure().hiddenSizes(), doc.structure().outputSize());
         banner.setVisible(s == TrainingStatus.NEEDS_RETRAINING);
         hub.refresh();
-        for (HubTab tab : tabs) tab.documentChanged(doc);
+        for (HubTab tab : allTabs) tab.documentChanged(doc);
         ctx.navigator().refresh();
+    }
+
+    /** Shows the tabs for the current mode, keeping the selected one if it is still there. */
+    private void syncTabs() {
+        int index = tabPane.getSelectedIndex();
+        HubTab selected = index >= 0 && index < tabs.size() ? tabs.get(index) : null;
+        syncingTabs = true;
+        try {
+            tabPane.removeAll();
+            tabs.clear();
+            for (HubTab t : allTabs) {
+                if (t.advancedOnly() && !ctx.advanced().enabled()) continue;
+                tabs.add(t);
+                tabPane.addTab(t.title(), t.component());
+            }
+            int keep = selected == null ? -1 : tabs.indexOf(selected);
+            if (!tabs.isEmpty()) tabPane.setSelectedIndex(Math.max(keep, 0));
+        } finally {
+            syncingTabs = false;
+        }
+        if (selected != null && !tabs.contains(selected) && !tabs.isEmpty()) tabs.get(0).onSelected();
+    }
+
+    /** For tests: the titles of the tabs shown now. */
+    List<String> tabTitles() {
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        for (int i = 0; i < tabPane.getTabCount(); i++) titles.add(tabPane.getTitleAt(i));
+        return titles;
     }
 
     /** For tests: the shared hub state. */
