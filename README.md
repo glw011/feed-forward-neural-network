@@ -50,7 +50,7 @@ engine/  io.github.glw011.ffnn.engine   neural-network math & training (JDK only
 data/    io.github.glw011.ffnn.data     datasets and file readers (JDK only)
 app/     io.github.glw011.ffnn.app      services: workspace, persistence, experiments, CSV export
 gui/     io.github.glw011.ffnn.gui      Swing + FlatLaf user interface
-cli/     io.github.glw011.ffnn.cli      legacy command-line interface (not built yet, see #38)
+cli/     io.github.glw011.ffnn.cli      legacy command-line menus, compile-only (FR-90)
 deprecated/                             original single-file implementation, kept for reference only
 ```
 
