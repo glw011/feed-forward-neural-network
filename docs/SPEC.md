@@ -1,17 +1,17 @@
-# Digit Lab: Product Specification
+# Bean Machine: Product Specification
 
 | | |
 |---|---|
 | **Status** | DRAFT, awaiting review |
 | **Last updated** | 2026-12-13 |
-| **Working app name** | *Digit Lab* (placeholder, set in `app.properties`; see [§9](#9-configuration--naming)) |
+| **App name** | *Bean Machine* (set in `app.properties`; see [§9](#9-configuration--naming)) |
 | **Companion docs** | [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) (delivery tiers: Alpha → Beta → v1.0) |
 
 ---
 
 ## 1. Purpose
 
-Digit Lab is a desktop application that lets a 4th-grade student design, train, and test simple
+Bean Machine is a desktop application that lets a 4th-grade student design, train, and test simple
 feed-forward neural networks on the MNIST handwritten-digit dataset, then export the results
 for graphing in Excel.
 
@@ -357,8 +357,8 @@ Saving writes to a temporary file and then renames it, so a crash cannot corrupt
 
 ## 9. Configuration & naming
 
-- `app.properties` (a classpath resource) holds `app.name` (placeholder **Digit Lab**), `app.id`
-  (`digit-lab`, used for folder and installer names), and `app.version`. Every user-visible
+- `app.properties` (a classpath resource) holds `app.name` (**Bean Machine**), `app.id`
+  (`bean-machine`, used for folder and installer names), and `app.version`. Every user-visible
   occurrence of the name reads from here. Renaming the app means editing this one file (plus the
   installer metadata, which Gradle reads from the same file).
 - Default workspace: `~/Documents/<app.name>/`, or `~/<app.name>/` if there is no Documents folder.

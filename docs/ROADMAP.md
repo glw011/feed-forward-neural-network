@@ -1,4 +1,4 @@
-# Digit Lab: Implementation Roadmap
+# Bean Machine: Implementation Roadmap
 
 | | |
 |---|---|
@@ -72,7 +72,7 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 | 0.1 | **Create `cc/dev` and snapshot the WIP.** Create `cc/dev` at `f36eb0a` and push it. On `cc/<issue#>-wip-snapshot`, commit the uncommitted working-tree changes as-is (`wip:` commit noting that it doesn't compile), add `.gitignore` (build outputs, IDE files, MNIST `*.gz`, workspace), and commit `docs/`. PR into `cc/dev`. Non-`cc/` branches are not touched. | infra, must, S | A7 | – |
 | 0.2 | **Gradle multi-project skeleton + package migration.** Wrapper, Kotlin DSL, version catalog, Java 21 toolchain, modules `engine`/`data`/`app`/`gui`/`cli`, JUnit 5 + AssertJ. `git mv` the existing sources into the modules under `io.github.glw011.ffnn.*`. `deprecated/` stays outside the build; `cli` is excluded until 3.8. `./gradlew build` passes. | infra, must, M | NF-1, NF-2, A5, A6 | 0.1 |
 | 0.3 | **CI workflow.** `build.yml`: ubuntu/windows/macos matrix running `./gradlew build` on PRs into `cc/dev` and `main` and on pushes to both, with Gradle caching. Add a README badge. Recommend that the owner enables branch protection (required checks) on `main` and `cc/dev`. | infra, must, S | NF-3 | 0.2 |
-| 0.4 | **App identity config.** `app.properties` (`app.name=Digit Lab`, `app.id=digit-lab`, `app.version`) and an `AppConfig` reader. Gradle reads the version from the same file. | app, must, S | §9 | 0.2 |
+| 0.4 | **App identity config.** `app.properties` (`app.name=Bean Machine`, `app.id=bean-machine`, `app.version`) and an `AppConfig` reader. Gradle reads the version from the same file. | app, must, S | §9 | 0.2 |
 | 0.5 | **Developer README.** Purpose, prerequisites, build/test/run commands, module map, links to the docs, and the branching workflow above. | docs, must, S | §10.2-5 | 0.2 |
 
 ## M1 · Engine

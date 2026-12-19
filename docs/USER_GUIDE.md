@@ -1,6 +1,6 @@
-# Digit Lab User Guide
+# Bean Machine User Guide
 
-**Digit Lab** lets you build a computer "brain" called a **neural network**. You can teach it to read
+**Bean Machine** lets you build a computer "brain" called a **neural network**. You can teach it to read
 handwritten numbers, and test how well it learned.
 
 This guide walks you through a whole science experiment:
@@ -18,10 +18,10 @@ mouse over any button for a tip.
 1. Ask a grown-up to download the installer for your computer from the project's
    [Releases page](https://github.com/glw011/feed-forward-neural-network/releases):
    - **Windows:** the file that ends in `.msi`. Double-click it and follow the steps.
-   - **Mac:** the file that ends in `.dmg`. Open it and drag Digit Lab into Applications. The first time,
+   - **Mac:** the file that ends in `.dmg`. Open it and drag Bean Machine into Applications. The first time,
      right-click the app and choose **Open**.
-   - **Linux:** the file that ends in `.deb`. Install it with `sudo apt install ./digit-lab-<version>.deb`.
-2. Start **Digit Lab** from your Start menu or Applications folder.
+   - **Linux:** the file that ends in `.deb`. Install it with `sudo apt install ./bean-machine-<version>.deb`.
+2. Start **Bean Machine** from your Start menu or Applications folder.
 
 You don't need to install anything else. Everything the app needs comes with it.
 
@@ -106,7 +106,7 @@ The network reads 10,000 pictures it has **never seen before**, and you see how 
 
 ## 5. Find your results and make a graph
 
-You don't have to write anything down. Every time training finishes, Digit Lab adds the results to two
+You don't have to write anything down. Every time training finishes, Bean Machine adds the results to two
 spreadsheet files:
 
 - **`mnist-test_runs.csv`** has one line for each training run, with the average of its trials. **This is
@@ -177,11 +177,11 @@ learned from. Click **Clear** to draw another one.
 ## 8. Saving and closing
 
 Click **Save** (or press **Ctrl+S**) to save your network. If you try to close the app or open another
-network without saving, Digit Lab asks first, and tells you exactly what you would lose:
+network without saving, Bean Machine asks first, and tells you exactly what you would lose:
 
 ![Save prompt](images/guide/save-prompt.png)
 
-Your networks, results files, and history stay on your computer, in a folder called **Digit Lab** inside
+Your networks, results files, and history stay on your computer, in a folder called **Bean Machine** inside
 your **Documents** folder. You can change that in **Settings**.
 
 ---

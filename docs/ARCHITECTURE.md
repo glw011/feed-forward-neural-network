@@ -1,4 +1,4 @@
-# Digit Lab: Architecture
+# Bean Machine: Architecture
 
 | | |
 |---|---|
