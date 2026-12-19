@@ -1,5 +1,6 @@
 package io.github.glw011.ffnn.gui.hub;
 
+import javax.swing.JButton;
 import javax.swing.JComponent;
 
 import io.github.glw011.ffnn.app.document.NetworkDocument;
@@ -20,6 +21,9 @@ public interface HubTab {
 
     /** Called when the student switches to this tab. */
     default void onSelected() {}
+
+    /** The button Enter presses while this tab is showing (UX-3), or null for none. */
+    default JButton defaultButton() { return null; }
 
     /** Shown only in Advanced mode (FR-15). */
     default boolean advancedOnly() { return false; }

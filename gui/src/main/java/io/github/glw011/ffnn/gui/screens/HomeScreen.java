@@ -13,6 +13,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 
 import com.formdev.flatlaf.FlatClientProperties;
@@ -24,13 +25,16 @@ import io.github.glw011.ffnn.gui.session.NetworkOpener;
 import io.github.glw011.ffnn.gui.help.GlossaryWindow;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Ui;
+import io.github.glw011.ffnn.gui.widgets.ScrollablePanel;
 
 /** The first screen (FR-10): create, open, recent networks, and help. */
 public final class HomeScreen implements Screen {
     public static final String ID = "home";
 
     private final AppContext ctx;
-    private final JPanel panel = new JPanel(new GridBagLayout());
+    // Scrolls on a short screen with large text (UX-2), stays centred otherwise.
+    private final JPanel panel = new ScrollablePanel(new GridBagLayout()).fillHeightWhenRoom();
+    private JScrollPane scroll;
     private final JButton create;
     private final JPanel recent = new JPanel();
 
@@ -91,7 +95,13 @@ public final class HomeScreen implements Screen {
 
     @Override public String id() { return ID; }
 
-    @Override public JComponent component() { return panel; }
+    @Override public JComponent component() {
+        if (scroll == null) {
+            scroll = new JScrollPane(panel);
+            scroll.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+        }
+        return scroll;
+    }
 
     @Override public void onShow() {
         refreshRecent();

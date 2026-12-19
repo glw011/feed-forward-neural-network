@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
@@ -161,7 +162,7 @@ public final class TestTab implements HubTab {
         summary.add(actions, c);
         when.putClientProperty(FlatClientProperties.STYLE, "foreground: $Label.disabledForeground");
 
-        JTable digits = new JTable(table);
+        JTable digits = Ui.tabLeaves(new JTable(table));
         digits.setRowHeight(digits.getRowHeight() + 4);
         DefaultTableCellRenderer right = new DefaultTableCellRenderer();
         right.setHorizontalAlignment(DefaultTableCellRenderer.RIGHT);
@@ -202,6 +203,8 @@ public final class TestTab implements HubTab {
     }
 
     @Override public String title() { return m.get("test.tab"); }
+
+    @Override public JButton defaultButton() { return run; }
 
     @Override public JComponent component() {
         if (scroll == null) {
@@ -289,6 +292,7 @@ public final class TestTab implements HubTab {
                     AppendStatus s = ctx.results().appendTest(doc.name(), doc.structure(), record);
                     notice.setText(s.state() == AppendStatus.State.QUEUED ? "<html>" + s.message() + "</html>" : " ");
                     show(record);
+                    revealResults();
                 }
 
                 @Override public void onCancelled() {
@@ -310,6 +314,15 @@ public final class TestTab implements HubTab {
         progress.setString(m.get("test.loading"));
         progress.setVisible(true);
         notice.setText(" ");
+    }
+
+    /** On a short screen the new score would be below the fold, so bring its headline into view (UX-2). */
+    private void revealResults() {
+        SwingUtilities.invokeLater(() -> {
+            java.awt.Rectangle r = SwingUtilities.convertRectangle(results.getParent(), results.getBounds(), panel);
+            r.height = Math.min(r.height, headline.getHeight() + counts.getHeight() + 2 * Ui.GAP);
+            panel.scrollRectToVisible(r);
+        });
     }
 
     private void done() {

@@ -50,7 +50,8 @@ public final class TrainTab implements HubTab {
     private final AppContext ctx;
     private final Messages m;
     private final ExperimentService service = new ExperimentService();
-    private final JPanel outer = new ScrollablePanel(new java.awt.GridLayout(1, 2));
+    // Two equal columns while training (controls | progress); the controls use the full width otherwise (UX-2).
+    private final JPanel outer = new ScrollablePanel(new java.awt.GridLayout(1, 0));
     private final JPanel panel = new JPanel(new GridBagLayout());
     private final JLabel settings = new JLabel();
     /** Which datasets it learns from and is tested on; shown only when one isn't the bundled MNIST. */
@@ -107,7 +108,7 @@ public final class TrainTab implements HubTab {
         panel.setBorder(Ui.padding(Ui.GAP));
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
-        c.gridwidth = 2;
+        c.gridwidth = 3;
         c.anchor = GridBagConstraints.WEST;
         c.fill = GridBagConstraints.HORIZONTAL;
         c.weightx = 1;
@@ -133,30 +134,40 @@ public final class TrainTab implements HubTab {
         panel.add(ctx.advanced().register(editSettings), c);
         c.fill = GridBagConstraints.HORIZONTAL;
 
+        // Seed (advanced), then the number of trials with the Start button at the end of its row, so the
+        // main action is still in view on a 1280×720 screen (UX-2).
         c.gridwidth = 1;
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
         c.insets = new Insets(10, 0, 4, Ui.GAP);
         c.gridy = 3;
-        panel.add(new JLabel(m.get("train.trials")), c);
-        c.gridx = 1;
         c.anchor = GridBagConstraints.WEST;
-        panel.add(trials, c);
+        panel.add(ctx.advanced().register(new JLabel(m.get("train.seed"))), c);
+        c.gridx = 1;
+        c.gridwidth = 2;
+        panel.add(ctx.advanced().register(seed), c);
+        c.gridwidth = 1;
+        // Tops within a few pixels of the (taller) Start button's, so Tab visits trials before Start.
+        int lift = Math.max(0, (start.getPreferredSize().height - trials.getPreferredSize().height) / 2);
+        lift = Math.min(lift, 8);
         c.gridx = 0;
         c.gridy = 4;
         c.anchor = GridBagConstraints.NORTHWEST;
-        panel.add(ctx.advanced().register(new JLabel(m.get("train.seed"))), c);
+        c.insets = new Insets(10 + lift, 0, 4, Ui.GAP);
+        panel.add(new JLabel(m.get("train.trials")), c);
         c.gridx = 1;
-        panel.add(ctx.advanced().register(seed), c);
+        panel.add(trials, c);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         buttons.add(start);
         buttons.add(cancel);
-        c.gridx = 0;
-        c.gridy = 5;
-        c.gridwidth = 2;
-        c.insets = new Insets(Ui.GAP, 0, 4, 0);
+        c.gridx = 2;
+        c.weightx = 1;
+        c.insets = new Insets(10, Ui.GAP, 4, 0);
         panel.add(buttons, c);
+        c.anchor = GridBagConstraints.WEST;
+        c.gridx = 0;
+        c.gridwidth = 3;
 
         c.gridy = GridBagConstraints.RELATIVE;
         c.fill = GridBagConstraints.HORIZONTAL;
@@ -171,10 +182,22 @@ public final class TrainTab implements HubTab {
         progress.setBorder(BorderFactory.createEmptyBorder(0, Ui.GAP * 2, 0, 0));
         JPanel right = new JPanel(new BorderLayout());
         right.add(progress, BorderLayout.NORTH);
-        outer.add(right);
+        progress.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentShown(java.awt.event.ComponentEvent e) { showColumn(right, true); }
+            @Override public void componentHidden(java.awt.event.ComponentEvent e) { showColumn(right, false); }
+        });
+    }
+
+    private void showColumn(JComponent column, boolean show) {
+        if (show == (column.getParent() == outer)) return;
+        if (show) outer.add(column); else outer.remove(column);
+        outer.revalidate();
+        outer.repaint();
     }
 
     @Override public String title() { return m.get("train.tab"); }
+
+    @Override public JButton defaultButton() { return start; }
 
     @Override public JComponent component() {
         if (scroll == null) {
@@ -272,7 +295,7 @@ public final class TrainTab implements HubTab {
     }
 
     private RetrainChoice askRetrain(NetworkDocument doc) {
-        String message = m.get("train.retrain.trained", doc.name());
+        String message = m.get("train.retrain.trained", doc.name(), WeightsTab.currentWeights(m, doc));
         String[] options = {m.get("train.retrain.yes"), m.get("train.retrain.copy"), m.get("unsaved.cancel")};
         int answer = JOptionPane.showOptionDialog(panel, message, m.get("train.retrain.title"), JOptionPane.DEFAULT_OPTION,
                 JOptionPane.WARNING_MESSAGE, null, options, options[2]);
@@ -298,6 +321,12 @@ public final class TrainTab implements HubTab {
         trials.setEnabled(true);
         seed.setEditable(true);
         updateStart();
+        refocusStart();
+    }
+
+    /** Cancel (which may have had the focus) is hidden again, so keep the keyboard on this tab (UX-3). */
+    private void refocusStart() {
+        if (start.isShowing() && start.isEnabled()) start.requestFocusInWindow();
     }
 
     private void showLogStatus(AppendStatus s) {
@@ -332,6 +361,7 @@ public final class TrainTab implements HubTab {
             JOptionPane.showMessageDialog(panel, new JLabel(TrainSummary.html(m, result)),
                     m.get(result.cancelled() ? "train.summary.stoppedTitle" : "train.summary.title"),
                     result.completed().isEmpty() && !result.cancelled() ? JOptionPane.WARNING_MESSAGE : JOptionPane.INFORMATION_MESSAGE);
+            refocusStart();
         }
 
         @Override public void onCancelled() {

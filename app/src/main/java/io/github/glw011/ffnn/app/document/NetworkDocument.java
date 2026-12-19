@@ -1,6 +1,8 @@
 package io.github.glw011.ffnn.app.document;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -25,6 +27,7 @@ public final class NetworkDocument {
     private final History history;
     private final String trainingDataset;
     private boolean dirty;
+    private final EnumSet<UnsavedChange> unsaved = EnumSet.noneOf(UnsavedChange.class);
     private final List<Consumer<NetworkDocument>> listeners = new CopyOnWriteArrayList<>();
 
     /** Restores a document exactly as saved, for a network that learns from the bundled MNIST training set. */
@@ -61,6 +64,7 @@ public final class NetworkDocument {
         NetworkDocument doc = new NetworkDocument(name, Network.create(structure, seed), settings,
                 TrainingStatus.UNTRAINED, null, new History(), trainingDataset);
         doc.dirty = true;
+        doc.unsaved.add(UnsavedChange.NEW);
         return doc;
     }
 
@@ -71,6 +75,9 @@ public final class NetworkDocument {
     public TrainingStatus status() { return status; }
     public History history() { return history; }
     public boolean isDirty() { return dirty; }
+
+    /** What kinds of change aren't saved yet, so the app can name what "Don't save" would lose (UX-6). */
+    public Set<UnsavedChange> unsavedChanges() { return unsaved.clone(); }
 
     /** Id of the dataset this network learns from ({@link DatasetLibrary}). Fixed when the network is made. */
     public String trainingDataset() { return trainingDataset; }
@@ -100,7 +107,7 @@ public final class NetworkDocument {
         NameValidator.requireValid(newName);
         if (newName.equals(name)) return;
         name = newName;
-        changed();
+        changed(UnsavedChange.RENAMED);
     }
 
     /**
@@ -117,20 +124,20 @@ public final class NetworkDocument {
         if (change.isEmpty()) return change;
         settings = newSettings;
         if (status.hasLearnedWeights()) status = TrainingStatus.NEEDS_RETRAINING;
-        changed();
+        changed(UnsavedChange.SETTINGS);
         return change;
     }
 
     /** Records a finished (or failed) training trial in the history. */
     public void recordTrainingRun(TrainingRun run) {
         history.add(run);
-        changed();
+        changed(UnsavedChange.TRAINING);
     }
 
     /** Records a test in the history. */
     public void recordTest(TestRecord test) {
         history.add(test);
-        changed();
+        changed(UnsavedChange.TESTS);
     }
 
     /** Replaces the weights with trained ones (e.g. the best trial's) and marks the network TRAINED. */
@@ -138,7 +145,7 @@ public final class NetworkDocument {
         network.copyParametersFrom(trained);
         weightsOrigin = Objects.requireNonNull(origin);
         status = TrainingStatus.TRAINED;
-        changed();
+        changed(UnsavedChange.WEIGHTS);
     }
 
     /**
@@ -153,7 +160,7 @@ public final class NetworkDocument {
         weightsOrigin = null;
         status = TrainingStatus.TRAINED_IMPORTED;
         history.add(entry);
-        changed();
+        changed(UnsavedChange.WEIGHTS);
     }
 
     /** Everything needed to undo a training run that gets cancelled (FR-43). */
@@ -175,12 +182,18 @@ public final class NetworkDocument {
     public void markSaved() {
         if (!dirty) return;
         dirty = false;
+        unsaved.clear();
         fire();
     }
 
     private void changed() {
         dirty = true;
         fire();
+    }
+
+    private void changed(UnsavedChange kind) {
+        unsaved.add(kind);
+        changed();
     }
 
     private void fire() {

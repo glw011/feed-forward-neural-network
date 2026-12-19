@@ -11,10 +11,12 @@ import java.util.logging.Logger;
 
 import javax.swing.Box;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JToggleButton;
 import javax.swing.JToolBar;
+import javax.swing.KeyStroke;
 import javax.swing.WindowConstants;
 
 import com.formdev.flatlaf.FlatClientProperties;
@@ -66,6 +68,8 @@ public final class MainFrame extends JFrame {
         JButton help = new JButton(m.get("glossary.button"));
         help.setToolTipText(m.get("glossary.button.tip"));
         help.addActionListener(e -> GlossaryWindow.show(this, m, null));
+        getRootPane().registerKeyboardAction(e -> help.doClick(), KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
         toolbar.add(help);
         toolbar.addSeparator();
         toolbar.add(advanced);

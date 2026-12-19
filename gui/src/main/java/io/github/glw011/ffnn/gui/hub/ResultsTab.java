@@ -60,7 +60,7 @@ public final class ResultsTab implements HubTab {
         JPanel content = new ScrollablePanel(new BorderLayout(0, Ui.GAP));
         content.setBorder(Ui.padding(Ui.GAP));
 
-        table = new JTable(model);
+        table = Ui.tabLeaves(new JTable(model));
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setRowHeight(table.getRowHeight() + 6);

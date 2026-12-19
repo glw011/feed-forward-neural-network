@@ -112,7 +112,7 @@ public final class WeightsTab implements HubTab {
         south.add(notice, BorderLayout.SOUTH);
         top.add(south, BorderLayout.SOUTH);
 
-        JTable table = new JTable(layers);
+        JTable table = Ui.tabLeaves(new JTable(layers));
         table.setRowHeight(table.getRowHeight() + 4);
         table.setToolTipText(m.get("weights.table.tip"));
         DefaultTableCellRenderer right = new DefaultTableCellRenderer();
@@ -217,19 +217,19 @@ public final class WeightsTab implements HubTab {
 
     /** Names exactly what will be replaced (UX-6). */
     String replaceMessage(NetworkDocument doc, Path file) {
-        String what;
-        if (doc.status() == TrainingStatus.UNTRAINED) {
-            what = m.get("weights.replace.random");
-        } else {
-            Optional<TestRecord> score = doc.currentScore();
-            String from = doc.weightsOrigin() != null
-                    ? m.get("weights.replace.fromTrial", doc.weightsOrigin().trial(), doc.weightsOrigin().runId())
-                    : doc.history().latestImport().map(i -> m.get("weights.replace.fromFile", i.fileName()))
-                            .orElse(m.get("weights.replace.fromUnknown"));
-            what = score.map(s -> m.get("weights.replace.learnedScore", from, Format.percent(s.accuracy())))
-                    .orElse(m.get("weights.replace.learned", from));
-        }
-        return m.get("weights.replace.message", doc.name(), what, file.getFileName());
+        return m.get("weights.replace.message", doc.name(), currentWeights(m, doc), file.getFileName());
+    }
+
+    /** What the network's current weights are, e.g. "what it learned (trial 2 of run …, test score 97.20%)." */
+    static String currentWeights(Messages m, NetworkDocument doc) {
+        if (doc.status() == TrainingStatus.UNTRAINED) return m.get("weights.replace.random");
+        Optional<TestRecord> score = doc.currentScore();
+        String from = doc.weightsOrigin() != null
+                ? m.get("weights.replace.fromTrial", doc.weightsOrigin().trial(), doc.weightsOrigin().runId())
+                : doc.history().latestImport().map(i -> m.get("weights.replace.fromFile", i.fileName()))
+                        .orElse(m.get("weights.replace.fromUnknown"));
+        return score.map(s -> m.get("weights.replace.learnedScore", from, Format.percent(s.accuracy())))
+                .orElse(m.get("weights.replace.learned", from));
     }
 
     private static String esc(String s) {

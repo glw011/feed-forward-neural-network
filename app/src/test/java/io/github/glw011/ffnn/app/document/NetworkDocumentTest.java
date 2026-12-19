@@ -149,4 +149,18 @@ class NetworkDocumentTest {
         assertThatThrownBy(() -> doc.updateTrainingSettings(new TrainingSettings(5, 32, 1.5))).hasMessageContaining("Learning rate");
         assertThatThrownBy(() -> doc.rename("bad/name")).hasMessageContaining("'/'");
     }
+
+    @Test
+    void tracksWhichKindsOfChangeAreUnsaved() {
+        NetworkDocument doc = newDoc();
+        assertThat(doc.unsavedChanges()).containsExactly(UnsavedChange.NEW);
+        doc.markSaved();
+        assertThat(doc.unsavedChanges()).isEmpty();
+        doc.recordTrainingRun(run("run1", 1, doc.settings()));
+        doc.rename("Other");
+        assertThat(doc.unsavedChanges()).containsExactlyInAnyOrder(UnsavedChange.TRAINING, UnsavedChange.RENAMED);
+        doc.markSaved();
+        assertThat(doc.unsavedChanges()).isEmpty();
+        assertThat(doc.isDirty()).isFalse();
+    }
 }
