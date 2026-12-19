@@ -29,7 +29,10 @@ final class NetworkFile {
 
     record Origin(String runId, int trial) {}
 
-    record HistoryDto(List<Run> trainingRuns, List<Test> tests) {}
+    /** {@code imports} was added with weights import; missing means none. */
+    record HistoryDto(List<Run> trainingRuns, List<Test> tests, List<Import> imports) {}
+
+    record Import(String importedAt, String fileName) {}
 
     record Run(String runId, int trial, int trialsInRun, long seed, Settings settings, String startedAt,
                double trainSeconds, List<Epoch> epochs, String outcome) {}
