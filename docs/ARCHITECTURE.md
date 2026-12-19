@@ -122,6 +122,8 @@ instances derived from the seed.
 | `TrainingStatus` (enum) | `UNTRAINED`, `TRAINED`, `NEEDS_RETRAINING`, `TRAINED_IMPORTED`. All transitions go through `NetworkDocument`. For example, `updateTrainingSettings(newSettings)` returns a `SettingsChange` diff, which the GUI uses for the "Are you sure?" dialog, and sets `NEEDS_RETRAINING` only when the network was trained and a value actually changed (FR-48/48a). |
 | `AppPreferences` | Wraps `java.util.prefs`: Advanced mode, theme, font size, workspace path, recent networks, window bounds. Observable, so screens react when Advanced mode is toggled (FR-15). |
 | `NetworkRepository` | Lists, loads, saves (atomically), renames, and deletes `.nnet.json` files. Handles format versions. |
+| `DatasetLibrary` | Lists the bundled MNIST sets plus datasets imported into `workspace/datasets/<id>/` (copied files + `dataset.json` metadata). Importing is `prepare` (read and validate, FR-94) then `add` (name, role, optional image size; copied in atomically, FR-93). Loads and caches samples. |
+| `Compatibility` | Whether a dataset fits a network: values per sample = inputs, classes ≤ outputs. Gives the reason as a kind plus the two numbers, so the GUI can word it. `DatasetSamples` can present a dataset with fewer classes as having as many as the network's outputs. |
 | `ExperimentService` | Runs N trials as a `Task<ExperimentResult>`: re-initialize, train, evaluate each epoch, keep the best weights, roll back on cancel (FR-41…47). |
 | `TestService`, `InferenceService` | Run a test on its own; predict a single preprocessed image. |
 | `ResultsLog` | Appends trial and run rows to the per-dataset CSVs. If a file is locked, it retries and queues the write (FR-65). |

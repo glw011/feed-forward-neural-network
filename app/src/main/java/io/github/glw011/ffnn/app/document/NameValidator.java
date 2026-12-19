@@ -2,7 +2,7 @@ package io.github.glw011.ffnn.app.document;
 
 import java.util.Optional;
 
-/** Rules for network names (FR-24): 1-40 letters, digits, spaces, '-' or '_'. */
+/** Rules for network names (FR-24), also used for dataset names: 1-40 letters, digits, spaces, '-' or '_'. */
 public final class NameValidator {
     public static final int MAX_LENGTH = 40;
 
@@ -10,7 +10,16 @@ public final class NameValidator {
 
     /** A friendly explanation of what's wrong with {@code name}, or empty if it's fine. */
     public static Optional<String> problem(String name) {
-        if (name == null || name.isEmpty()) return Optional.of("Give your network a name.");
+        return problem(name, "network");
+    }
+
+    /**
+     * The same rules for naming something else.
+     *
+     * @param thing what is being named, e.g. "dataset", used in "Give your dataset a name."
+     */
+    public static Optional<String> problem(String name, String thing) {
+        if (name == null || name.isEmpty()) return Optional.of("Give your " + thing + " a name.");
         if (name.length() > MAX_LENGTH) {
             return Optional.of("Names can be at most " + MAX_LENGTH + " characters (this one has " + name.length() + ").");
         }

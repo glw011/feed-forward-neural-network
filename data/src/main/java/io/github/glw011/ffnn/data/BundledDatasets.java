@@ -17,7 +17,11 @@ public final class BundledDatasets {
     public static final int MNIST_CLASSES = 10;
 
     private static final String DIR = "/io/github/glw011/ffnn/data/mnist/";
-    private static final String SOURCE = "MNIST (LeCun, Cortes, Burges), CC BY-SA 3.0";
+    /** Where the bundled MNIST data came from, for {@link DatasetMeta#source()}. */
+    public static final String MNIST_SOURCE = "MNIST (LeCun, Cortes, Burges), CC BY-SA 3.0";
+    public static final int MNIST_TRAINING_SIZE = 60_000;
+    public static final int MNIST_TEST_SIZE = 10_000;
+    public static final ImageShape MNIST_SHAPE = new ImageShape(28, 28);
 
     private static Dataset mnistTraining;
     private static Dataset mnistTest;
@@ -51,7 +55,7 @@ public final class BundledDatasets {
 
     private static Dataset load(String name, DatasetRole role, String images, String labels) {
         try (InputStream img = resource(images); InputStream lbl = resource(labels)) {
-            return Dataset.create(name, role, SOURCE, IdxReader.read(img, lbl), MNIST_CLASSES, null);
+            return Dataset.create(name, role, MNIST_SOURCE, IdxReader.read(img, lbl), MNIST_CLASSES, null);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not load the bundled " + name + " data", e);
         }
