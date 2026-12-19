@@ -177,7 +177,7 @@ learned from. Click **Clear** to draw another one.
 ## 8. Saving and closing
 
 Click **Save** (or press **Ctrl+S**) to save your network. If you try to close the app or open another
-network without saving, Digit Lab asks first:
+network without saving, Digit Lab asks first, and tells you exactly what you would lose:
 
 ![Save prompt](images/guide/save-prompt.png)
 
@@ -192,6 +192,8 @@ your **Documents** folder. You can change that in **Settings**.
 - **Advanced** (top right) unlocks extra settings for bigger experiments: a different number of neurons for
   each layer, the training settings (epochs, batch size, learning rate), and the seed. You don't need it for
   the main experiment.
+- **The keyboard** works everywhere: **Tab** moves to the next button or box, **Shift+Tab** goes back,
+  **Enter** presses the main button (like **Start training** or **Run test**), and **F1** opens Help.
 
 ## 10. For grown-ups: using your own data
 

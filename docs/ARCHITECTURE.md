@@ -164,6 +164,7 @@ instances derived from the seed.
 
 - The Swing EDT is used only for UI work. Every `Task` runs on a single background executor, so only one long task runs at a time (FR-42).
 - Progress events are throttled to about 10 per second before they reach the EDT.
+- To check UX-5 (no UI-thread block over 200 ms), start the app with `-Dbeanmachine.edtWatchdog=200`. `EdtWatchdog` then logs every UI event that takes longer, with a stack trace of where the UI thread was.
 - Cancellation: the `CancellationToken` is checked between batches, which keeps the response under 1 second (FR-43). On cancel, `ExperimentService` restores the snapshot of the weights it took before the run.
 - Training is single-threaded so results stay deterministic (EN-8). Parallel batch computation could be added later behind the `Trainer` interface without changing callers.
 
