@@ -36,6 +36,7 @@ import io.github.glw011.ffnn.data.DatasetRole;
 import io.github.glw011.ffnn.gui.AppContext;
 import io.github.glw011.ffnn.gui.datasets.DatasetText;
 import io.github.glw011.ffnn.gui.datasets.ImportDatasetDialog;
+import io.github.glw011.ffnn.gui.digits.DigitEntries;
 import io.github.glw011.ffnn.gui.digits.DigitViewer;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
@@ -60,6 +61,7 @@ public final class TestTab implements HubTab {
     private final JLabel when = new JLabel(" ");
     private final JLabel notice = new JLabel(" ");
     private final AccuracyBars bars = new AccuracyBars();
+    private final io.github.glw011.ffnn.gui.widgets.ConfusionGrid grid = new io.github.glw011.ffnn.gui.widgets.ConfusionGrid();
     private final PerDigitModel table;
     private final JPanel results = new JPanel(new BorderLayout(Ui.GAP, Ui.GAP));
     private final JButton export;
@@ -174,8 +176,25 @@ public final class TestTab implements HubTab {
         JPanel detail = new JPanel(new java.awt.GridLayout(1, 2, Ui.GAP * 2, 0));
         detail.add(digitsScroll);
         detail.add(barsBox);
+        grid.setTitles(m.get("test.grid.real"), m.get("test.grid.guessed"), m.get("test.grid.tip"));
+        grid.setToolTipText(m.get("test.grid.tip.general"));
+        grid.onCellClicked((real, guessed) -> {
+            if (hub.doc() == null || shown == null) return;
+            DigitEntries.Filter f = real.equals(guessed) ? new DigitEntries.Filter(real, null, true)
+                    : new DigitEntries.Filter(real, guessed, false);
+            DigitViewer.open(panel, m, ctx.datasets(), hub.doc(), shown, f);
+        });
+        JPanel gridBox = new JPanel(new BorderLayout(0, 4));
+        gridBox.add(Ui.subheading(m.get("test.grid")), BorderLayout.NORTH);
+        gridBox.add(Ui.note(m.get("test.grid.explain")), BorderLayout.CENTER);
+        JPanel gridLeft = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        gridLeft.add(grid);
+        gridBox.add(gridLeft, BorderLayout.SOUTH);
+        gridBox.setBorder(BorderFactory.createEmptyBorder(Ui.GAP, 0, 0, 0));
+
         results.add(summary, BorderLayout.NORTH);
         results.add(detail, BorderLayout.CENTER);
+        results.add(gridBox, BorderLayout.SOUTH);
         results.setVisible(false);
 
         panel.add(top, BorderLayout.NORTH);
@@ -320,8 +339,14 @@ public final class TestTab implements HubTab {
             labels[k] = String.valueOf(k);
         }
         bars.setValues(v, labels);
+        grid.setCounts(r.confusion());
         results.setVisible(true);
         panel.revalidate();
+    }
+
+    /** For tests: the confusion grid. */
+    io.github.glw011.ffnn.gui.widgets.ConfusionGrid grid() {
+        return grid;
     }
 
     /** For tests: why a dataset can't be used, if one was refused. */

@@ -89,6 +89,12 @@ public final class DigitViewer extends JDialog {
      * instead when the pictures aren't available or aren't images.
      */
     public static void open(Component parent, Messages m, DatasetLibrary library, NetworkDocument doc, TestRecord test) {
+        open(parent, m, library, doc, test, Filter.MISTAKES);
+    }
+
+    /** The same, starting with {@code initial} picked in the filters (e.g. from a confusion-grid cell). */
+    public static void open(Component parent, Messages m, DatasetLibrary library, NetworkDocument doc, TestRecord test,
+                            Filter initial) {
         Optional<DatasetInfo> option = library.findByName(test.datasetName());
         if (option.isEmpty()) {
             JOptionPane.showMessageDialog(parent, m.get("viewer.noData", test.datasetName()), m.get("viewer.title"),
@@ -135,6 +141,7 @@ public final class DigitViewer extends JDialog {
                 };
                 DigitViewer v = new DigitViewer(parent, m, new GrayscaleRenderer(), data, shape.get(),
                         new DigitEntries(test.result(), data, outputs), doc.name(), test);
+                if (!initial.equals(Filter.MISTAKES)) v.setFilter(initial.trueDigit(), initial.guessedDigit(), initial.showCorrect());
                 v.setVisible(true);
             }
         }.execute();
