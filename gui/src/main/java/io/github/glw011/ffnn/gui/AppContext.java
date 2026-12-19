@@ -4,6 +4,7 @@ import java.awt.EventQueue;
 import java.time.ZoneId;
 
 import io.github.glw011.ffnn.app.AppConfig;
+import io.github.glw011.ffnn.app.data.DatasetLibrary;
 import io.github.glw011.ffnn.app.persist.NetworkRepository;
 import io.github.glw011.ffnn.app.prefs.AppPreferences;
 import io.github.glw011.ffnn.app.export.Exporters;
@@ -24,7 +25,7 @@ import io.github.glw011.ffnn.gui.support.UnsavedChanges;
  *              progress at most about 10 times a second (UX-5)
  */
 public record AppContext(AppConfig config, AppPreferences prefs, Workspace workspace, NetworkRepository networks,
-                         ResultsLog results, Exporters exporters, TaskRunner tasks, Messages messages, ErrorReporter errors,
+                         DatasetLibrary datasets, ResultsLog results, Exporters exporters, TaskRunner tasks, Messages messages, ErrorReporter errors,
                          AdvancedGate advanced, Navigator navigator, Session session) {
 
     /** Milliseconds between progress updates shown in the UI. */
@@ -33,7 +34,7 @@ public record AppContext(AppConfig config, AppPreferences prefs, Workspace works
     public static AppContext create(AppConfig config, AppPreferences prefs, Workspace workspace, Messages messages) {
         NetworkRepository networks = new NetworkRepository(workspace);
         ErrorReporter errors = new ErrorReporter(messages, workspace.logs());
-        return new AppContext(config, prefs, workspace, networks, new ResultsLog(workspace, prefs::autoAppendResults),
+        return new AppContext(config, prefs, workspace, networks, new DatasetLibrary(workspace), new ResultsLog(workspace, prefs::autoAppendResults),
                 Exporters.defaults(ZoneId.systemDefault()),
                 new TaskRunner(EventQueue::invokeLater, PROGRESS_INTERVAL_MS), messages, errors, new AdvancedGate(prefs),
                 new Navigator(), new Session(networks, prefs, messages, errors, new UnsavedChanges(messages)));

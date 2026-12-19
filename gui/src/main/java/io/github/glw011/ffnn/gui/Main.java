@@ -13,6 +13,7 @@ import io.github.glw011.ffnn.app.prefs.AppPreferences;
 import io.github.glw011.ffnn.app.prefs.JavaPreferenceStore;
 import io.github.glw011.ffnn.app.workspace.Workspace;
 import io.github.glw011.ffnn.gui.support.Appearance;
+import io.github.glw011.ffnn.gui.support.EdtWatchdog;
 import io.github.glw011.ffnn.gui.support.Logs;
 import io.github.glw011.ffnn.gui.support.Messages;
 
@@ -44,6 +45,7 @@ public final class Main {
         LOG.info(() -> "Starting " + config.name() + " " + config.version() + " on Java " + Runtime.version()
                 + ", workspace " + workspace.root());
 
+        EdtWatchdog.installIfRequested();
         SwingUtilities.invokeLater(() -> {
             Appearance.apply(prefs);
             Appearance.follow(prefs); // once per run, not per window: Move workspace opens a new window

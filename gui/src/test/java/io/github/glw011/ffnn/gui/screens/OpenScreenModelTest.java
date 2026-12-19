@@ -37,4 +37,17 @@ class OpenScreenModelTest {
         for (int c = 0; c < row.length; c++) row[c] = m.getValueAt(r, c);
         return row;
     }
+
+    @Test
+    void deleteConfirmationNamesWhatIsLost() {
+        var m = io.github.glw011.ffnn.gui.support.Messages.load(io.github.glw011.ffnn.app.AppConfig.get());
+        Instant t = Instant.parse("2026-12-13T10:00:00Z");
+        String trained = OpenScreen.deleteMessage(m, new NetworkSummary("Deep", Path.of("Deep.nnet.json"), 2,
+                List.of(64, 32), "784-64-32-10", "TRAINED", 0.9712, t, null));
+        assertThat(trained).contains("\"Deep\"").contains("784-64-32-10").contains("training and test results")
+                .contains(io.github.glw011.ffnn.gui.support.Format.percent(0.9712)).contains("trash");
+        String fresh = OpenScreen.deleteMessage(m, new NetworkSummary("New", Path.of("New.nnet.json"), 1,
+                List.of(64), "784-64-10", "UNTRAINED", null, t, null));
+        assertThat(fresh).doesNotContain("best test score").doesNotContain("{");
+    }
 }

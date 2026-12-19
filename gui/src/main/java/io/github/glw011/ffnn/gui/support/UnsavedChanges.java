@@ -1,11 +1,13 @@
 package io.github.glw011.ffnn.gui.support;
 
 import java.awt.Component;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import javax.swing.JOptionPane;
 
 import io.github.glw011.ffnn.app.document.NetworkDocument;
+import io.github.glw011.ffnn.app.document.UnsavedChange;
 
 /** The Save / Don't save / Cancel question asked before unsaved changes would be lost (FR-13). */
 public final class UnsavedChanges {
@@ -14,13 +16,13 @@ public final class UnsavedChanges {
     /** Asks the student; replaceable in tests. */
     @FunctionalInterface
     public interface Asker {
-        Choice ask(Component parent, String networkName);
+        Choice ask(Component parent, NetworkDocument doc);
     }
 
     private final Asker asker;
 
     public UnsavedChanges(Messages messages) {
-        this((parent, name) -> dialog(parent, messages, name));
+        this((parent, doc) -> dialog(parent, messages, doc));
     }
 
     public UnsavedChanges(Asker asker) {
@@ -34,16 +36,29 @@ public final class UnsavedChanges {
      */
     public boolean confirmLeave(Component parent, NetworkDocument doc, BooleanSupplier save) {
         if (doc == null || !doc.isDirty()) return true;
-        return switch (asker.ask(parent, doc.name())) {
+        return switch (asker.ask(parent, doc)) {
             case SAVE -> save.getAsBoolean();
             case DISCARD -> true;
             case CANCEL -> false;
         };
     }
 
-    private static Choice dialog(Component parent, Messages m, String name) {
+    /** The question, naming exactly what "Don't save" would lose (UX-6). */
+    public static String message(Messages m, NetworkDocument doc) {
+        Set<UnsavedChange> changes = doc.unsavedChanges();
+        if (changes.isEmpty()) return m.get("unsaved.message", doc.name());
+        StringBuilder list = new StringBuilder();
+        if (changes.contains(UnsavedChange.NEW)) {
+            list.append("\n  • ").append(m.get("unsaved.change.NEW"));
+        } else {
+            for (UnsavedChange c : changes) list.append("\n  • ").append(m.get("unsaved.change." + c.name()));
+        }
+        return m.get("unsaved.message.list", doc.name(), list.toString());
+    }
+
+    private static Choice dialog(Component parent, Messages m, NetworkDocument doc) {
         String[] options = {m.get("unsaved.save"), m.get("unsaved.discard"), m.get("unsaved.cancel")};
-        int answer = JOptionPane.showOptionDialog(parent, m.get("unsaved.message", name), m.get("unsaved.title"),
+        int answer = JOptionPane.showOptionDialog(parent, message(m, doc), m.get("unsaved.title"),
                 JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[0]);
         return switch (answer) {
             case 0 -> Choice.SAVE;

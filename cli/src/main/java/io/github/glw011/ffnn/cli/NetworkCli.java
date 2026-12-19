@@ -11,11 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-import io.github.glw011.ffnn.engine.config.NetworkConfig;
-import io.github.glw011.ffnn.data.DataSet;
-import io.github.glw011.ffnn.data.DataSetType;
-import io.github.glw011.ffnn.engine.components.NeuralNetwork;
-import io.github.glw011.ffnn.app.NetworkContainer;
+import io.github.glw011.ffnn.cli.legacy.DataSet;
+import io.github.glw011.ffnn.cli.legacy.DataSetType;
+import io.github.glw011.ffnn.cli.legacy.NetworkConfig;
+import io.github.glw011.ffnn.cli.legacy.NetworkContainer;
+import io.github.glw011.ffnn.cli.legacy.NeuralNetwork;
 
  /*
     USER STORIES

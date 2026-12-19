@@ -296,4 +296,15 @@ class ExperimentServiceTest {
         assertThat(progress.get(progress.size() - 1).done()).isEqualTo(TEST.size());
         assertThat(SettingsLimits.MAX_TRIALS).isEqualTo(10);
     }
+
+    @Test
+    void datasetsAreFittedToTheNetworkOrRefusedWithAReason() throws Exception {
+        io.github.glw011.ffnn.data.RawData raw = new io.github.glw011.ffnn.data.RawData(
+                new byte[][] {{1, 2}, {3, 4}}, new int[] {0, 1}, null, null);
+        io.github.glw011.ffnn.data.Dataset two = io.github.glw011.ffnn.data.Dataset.create("Two", io.github.glw011.ffnn.data.DatasetRole.TEST,
+                "", raw, null, null);
+        assertThat(ExperimentService.fitted(two, NetworkStructure.of(2, List.of(), 3)).classCount()).isEqualTo(3);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> ExperimentService.fitted(two, NetworkStructure.of(5, List.of(), 3)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("\"Two\"").hasMessageContaining("2 numbers");
+    }
 }

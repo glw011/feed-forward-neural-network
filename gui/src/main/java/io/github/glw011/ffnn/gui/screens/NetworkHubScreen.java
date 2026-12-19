@@ -17,6 +17,8 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
+import javax.swing.JRootPane;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.KeyStroke;
@@ -49,7 +51,10 @@ public final class NetworkHubScreen implements Screen {
     private final AppContext ctx;
     private final Messages m;
     private final HubContext hub;
-    private final List<HubTab> tabs;
+    /** Every tab, and the ones shown now (advanced-only tabs only appear in Advanced mode). */
+    private final List<HubTab> allTabs;
+    private final List<HubTab> tabs = new java.util.ArrayList<>();
+    private boolean syncingTabs;
     private final JPanel panel = new JPanel(new BorderLayout(0, Ui.GAP));
     private final JLabel name = Ui.heading("");
     private final Badge status = new Badge();
@@ -86,13 +91,9 @@ public final class NetworkHubScreen implements Screen {
         actions.add(saveAs);
         actions.add(rename);
 
-        JPanel nameAndStatus = new JPanel();
-        nameAndStatus.setLayout(new javax.swing.BoxLayout(nameAndStatus, javax.swing.BoxLayout.X_AXIS));
+        JPanel nameAndStatus = new JPanel(new NameThenBadge(Ui.GAP));
         nameAndStatus.add(name);
-        nameAndStatus.add(javax.swing.Box.createHorizontalStrut(Ui.GAP));
         nameAndStatus.add(status);
-        status.setAlignmentY(0.5f);
-        name.setAlignmentY(0.5f);
         JPanel titleBar = new JPanel(new BorderLayout(Ui.GAP, 0));
         titleBar.add(nameAndStatus, BorderLayout.CENTER);
         titleBar.add(actions, BorderLayout.EAST);
@@ -138,19 +139,41 @@ public final class NetworkHubScreen implements Screen {
         top.add(banner, BorderLayout.SOUTH);
         panel.add(top, BorderLayout.NORTH);
 
-        tabs = HubTabs.create(hub);
-        for (HubTab t : tabs) tabPane.addTab(t.title(), t.component());
+        allTabs = HubTabs.create(hub);
         tabPane.addChangeListener(e -> {
             int i = tabPane.getSelectedIndex();
-            if (i >= 0 && i < tabs.size()) tabs.get(i).onSelected();
+            if (!syncingTabs && i >= 0 && i < tabs.size()) tabs.get(i).onSelected();
+            applyDefaultButton();
         });
+        ctx.advanced().onChange(on -> syncTabs());
         tabPane.putClientProperty(FlatClientProperties.STYLE, "font: +2");
         panel.add(tabPane, BorderLayout.CENTER);
+        panel.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                setCompact(panel.getHeight() < COMPACT_BELOW);
+            }
+        });
 
         ctx.session().addListener(d -> {
             if (ctx.navigator().current() == this) bind(d);
         });
     }
+
+    /** Below this height (a laptop-sized window or smaller) the header shrinks so the tabs keep room (UX-2). */
+    static final int COMPACT_BELOW = 680;
+    private Boolean compact;
+
+    void setCompact(boolean on) {
+        if (Boolean.valueOf(on).equals(compact)) return;
+        compact = on;
+        panel.setBorder(Ui.padding(on ? Ui.GAP : Ui.GAP * 2));
+        ((BorderLayout) panel.getLayout()).setVgap(on ? Ui.GAP / 2 : Ui.GAP);
+        diagram.setPreferredSize(new java.awt.Dimension(on ? 300 : 360, on ? 110 : 170));
+        panel.revalidate();
+        panel.repaint();
+    }
+
+    boolean isCompact() { return Boolean.TRUE.equals(compact); }
 
     @Override public String id() { return ID; }
 
@@ -166,9 +189,22 @@ public final class NetworkHubScreen implements Screen {
     @Override public void onShow() {
         bind(ctx.session().current());
         if (tabPane.getTabCount() > 0) tabPane.setSelectedIndex(0);
+        applyDefaultButton();
+    }
+
+    /** Enter presses the selected tab's main button (UX-3). */
+    private void applyDefaultButton() {
+        SwingUtilities.invokeLater(() -> {
+            JRootPane root = SwingUtilities.getRootPane(panel);
+            if (root == null || ctx.navigator().current() != this) return;
+            int i = tabPane.getSelectedIndex();
+            root.setDefaultButton(i >= 0 && i < tabs.size() ? tabs.get(i).defaultButton() : null);
+        });
     }
 
     @Override public void onHide() {
+        JRootPane root = SwingUtilities.getRootPane(panel);
+        if (root != null) root.setDefaultButton(null);
         bind(null);
         ctx.session().close();
     }
@@ -214,8 +250,36 @@ public final class NetworkHubScreen implements Screen {
         diagram.setLayers(doc.structure().inputSize(), doc.structure().hiddenSizes(), doc.structure().outputSize());
         banner.setVisible(s == TrainingStatus.NEEDS_RETRAINING);
         hub.refresh();
-        for (HubTab tab : tabs) tab.documentChanged(doc);
+        for (HubTab tab : allTabs) tab.documentChanged(doc);
         ctx.navigator().refresh();
+    }
+
+    /** Shows the tabs for the current mode, keeping the selected one if it is still there. */
+    private void syncTabs() {
+        int index = tabPane.getSelectedIndex();
+        HubTab selected = index >= 0 && index < tabs.size() ? tabs.get(index) : null;
+        syncingTabs = true;
+        try {
+            tabPane.removeAll();
+            tabs.clear();
+            for (HubTab t : allTabs) {
+                if (t.advancedOnly() && !ctx.advanced().enabled()) continue;
+                tabs.add(t);
+                tabPane.addTab(t.title(), t.component());
+            }
+            int keep = selected == null ? -1 : tabs.indexOf(selected);
+            if (!tabs.isEmpty()) tabPane.setSelectedIndex(Math.max(keep, 0));
+        } finally {
+            syncingTabs = false;
+        }
+        if (selected != null && !tabs.contains(selected) && !tabs.isEmpty()) tabs.get(0).onSelected();
+    }
+
+    /** For tests: the titles of the tabs shown now. */
+    List<String> tabTitles() {
+        java.util.List<String> titles = new java.util.ArrayList<>();
+        for (int i = 0; i < tabPane.getTabCount(); i++) titles.add(tabPane.getTitleAt(i));
+        return titles;
     }
 
     /** For tests: the shared hub state. */
@@ -240,7 +304,7 @@ public final class NetworkHubScreen implements Screen {
                 m.get("hub.saveAs.default", doc.name()), this::newNameProblem);
         if (newName.isEmpty()) return;
         NetworkDocument copy = new NetworkDocument(newName.get(), doc.network().copy(), doc.settings(), doc.status(),
-                doc.weightsOrigin(), doc.history().copy());
+                doc.weightsOrigin(), doc.history().copy(), doc.trainingDataset());
         try {
             ctx.networks().save(copy);
         } catch (IOException e) {
@@ -271,5 +335,41 @@ public final class NetworkHubScreen implements Screen {
         Optional<String> p = NameValidator.problem(s);
         if (p.isPresent()) return p;
         return ctx.networks().findExisting(s.trim()).map(existing -> m.get("hub.nameTaken", existing));
+    }
+
+    /**
+     * The name, then the status badge right after it. When space is short the badge keeps its full size and
+     * the name is shortened ("My netw…") instead (UX-2: large text on a small screen).
+     */
+    static final class NameThenBadge implements java.awt.LayoutManager {
+        private final int gap;
+
+        NameThenBadge(int gap) { this.gap = gap; }
+
+        @Override public void addLayoutComponent(String n, java.awt.Component c) {}
+        @Override public void removeLayoutComponent(java.awt.Component c) {}
+
+        @Override public java.awt.Dimension preferredLayoutSize(java.awt.Container p) {
+            java.awt.Dimension a = p.getComponent(0).getPreferredSize(), b = p.getComponent(1).getPreferredSize();
+            Insets in = p.getInsets();
+            return new java.awt.Dimension(a.width + gap + b.width + in.left + in.right,
+                    Math.max(a.height, b.height) + in.top + in.bottom);
+        }
+
+        @Override public java.awt.Dimension minimumLayoutSize(java.awt.Container p) {
+            java.awt.Dimension b = p.getComponent(1).getPreferredSize();
+            Insets in = p.getInsets();
+            return new java.awt.Dimension(gap + b.width + in.left + in.right, preferredLayoutSize(p).height);
+        }
+
+        @Override public void layoutContainer(java.awt.Container p) {
+            java.awt.Component nameLabel = p.getComponent(0), badge = p.getComponent(1);
+            Insets in = p.getInsets();
+            int w = p.getWidth() - in.left - in.right, h = p.getHeight() - in.top - in.bottom;
+            java.awt.Dimension a = nameLabel.getPreferredSize(), b = badge.getPreferredSize();
+            int nameW = Math.max(0, Math.min(a.width, w - gap - b.width));
+            nameLabel.setBounds(in.left, in.top + (h - a.height) / 2, nameW, a.height);
+            badge.setBounds(in.left + nameW + gap, in.top + (h - b.height) / 2, b.width, b.height);
+        }
     }
 }

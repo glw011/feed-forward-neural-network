@@ -11,7 +11,7 @@ public final class JavaPreferenceStore implements PreferenceStore {
         this.node = node;
     }
 
-    /** The preferences node for an app id, e.g. {@code io/github/glw011/ffnn/digit-lab}. */
+    /** The preferences node for an app id, e.g. {@code io/github/glw011/ffnn/bean-machine}. */
     public static JavaPreferenceStore forApp(String appId) {
         return new JavaPreferenceStore(Preferences.userRoot().node("io/github/glw011/ffnn/" + appId));
     }
