@@ -28,13 +28,17 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
 import io.github.glw011.ffnn.app.document.NameValidator;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.SettingsLimits;
 import io.github.glw011.ffnn.engine.model.NetworkStructure;
 import io.github.glw011.ffnn.engine.train.TrainingSettings;
+import io.github.glw011.ffnn.data.DatasetMeta;
+import io.github.glw011.ffnn.data.DatasetRole;
 import io.github.glw011.ffnn.gui.AppContext;
+import io.github.glw011.ffnn.gui.datasets.DatasetText;
+import io.github.glw011.ffnn.gui.datasets.ImportDatasetDialog;
 import io.github.glw011.ffnn.gui.nav.Screen;
 import io.github.glw011.ffnn.gui.session.NetworkOpener;
 import io.github.glw011.ffnn.gui.support.Format;
@@ -54,7 +58,8 @@ public final class NewNetworkScreen implements Screen {
     private final JPanel panel = new JPanel(new BorderLayout(Ui.GAP, Ui.GAP));
 
     private final ValidatedField name;
-    private final JComboBox<DatasetOption> dataset = new JComboBox<>(DatasetOption.available().toArray(DatasetOption[]::new));
+    private final JComboBox<DatasetInfo> dataset = new JComboBox<>();
+    private final JButton importDataset;
     private final JLabel inputOutput = new JLabel();
     private final JSpinner layers = new JSpinner(new SpinnerNumberModel(SettingsLimits.DEFAULT_HIDDEN_LAYERS, 0,
             NetworkStructure.MAX_HIDDEN_LAYERS, 1));
@@ -68,6 +73,7 @@ public final class NewNetworkScreen implements Screen {
     private final NetworkDiagram diagram = new NetworkDiagram();
     private final JLabel paramCount = new JLabel();
     private final JButton create;
+    private JScrollPane formScroll;
 
     /** The hidden layer sizes as they are now. */
     private final List<Integer> sizes = new ArrayList<>();
@@ -88,11 +94,18 @@ public final class NewNetworkScreen implements Screen {
             @Override public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
                                                                     boolean selected, boolean focus) {
                 super.getListCellRendererComponent(list, value, index, selected, focus);
-                if (value instanceof DatasetOption d) setText(m.get("dataset." + d.id(), Format.number(d.trainingSize())));
+                if (value instanceof DatasetInfo d) setText(DatasetText.label(m, "dataset", d));
                 return this;
             }
         });
         dataset.setToolTipText(m.get("new.dataset.tip"));
+        dataset.setName("dataset");
+        importDataset = new JButton(m.get("import.button"));
+        importDataset.setToolTipText(m.get("import.button.tip"));
+        importDataset.addActionListener(e -> ImportDatasetDialog.open(panel, ctx, DatasetRole.TRAINING, imported -> {
+            reloadDatasets();
+            if (imported.role() == DatasetRole.TRAINING) selectDataset(imported.id());
+        }));
         layers.setToolTipText(m.get("new.layers.tip"));
         neurons.setToolTipText(m.get("new.neurons.tip"));
         mixedNote = Ui.note(m.get("new.mixedSizes"));
@@ -142,7 +155,11 @@ public final class NewNetworkScreen implements Screen {
         JPanel form = new ScrollablePanel(new GridBagLayout());
         Rows rows = new Rows(form);
         rows.add(m.get("new.name"), name);
-        rows.add(m.get("new.dataset"), dataset);
+        JPanel datasetRow = new JPanel(new BorderLayout(0, 6));
+        datasetRow.add(dataset, BorderLayout.CENTER);
+        datasetRow.add(left(importDataset), BorderLayout.SOUTH);
+        ctx.advanced().register(importDataset);
+        rows.add(m.get("new.dataset"), datasetRow);
         rows.add("", inputOutput);
         rows.add(m.get("new.layers"), left(layers));
         rows.add(m.get("new.neurons"), left(neurons));
@@ -169,6 +186,7 @@ public final class NewNetworkScreen implements Screen {
         rows.filler();
 
         JScrollPane scroll = new JScrollPane(form);
+        formScroll = scroll;
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -253,6 +271,8 @@ public final class NewNetworkScreen implements Screen {
             if (root != null) root.setDefaultButton(create);
             name.field().requestFocusInWindow();
             name.field().selectAll();
+            // Start at the top: laying out the per-layer table (Advanced mode) can leave the form scrolled down.
+            SwingUtilities.invokeLater(() -> formScroll.getViewport().setViewPosition(new java.awt.Point(0, 0)));
         });
     }
 
@@ -261,9 +281,29 @@ public final class NewNetworkScreen implements Screen {
         if (root != null && root.getDefaultButton() == create) root.setDefaultButton(null);
     }
 
+    /** Fills the picker with every training dataset, keeping the selection if it's still there. */
+    void reloadDatasets() {
+        DatasetInfo selected = (DatasetInfo) dataset.getSelectedItem();
+        boolean was = updating;
+        updating = true;
+        dataset.removeAllItems();
+        for (DatasetInfo d : ctx.datasets().list(DatasetRole.TRAINING)) dataset.addItem(d);
+        updating = was;
+        if (selected != null) selectDataset(selected.id());
+        refresh();
+    }
+
+    private void selectDataset(String id) {
+        for (int i = 0; i < dataset.getItemCount(); i++) {
+            if (dataset.getItemAt(i).id().equals(id)) dataset.setSelectedIndex(i);
+        }
+    }
+
     /** Back to the defaults, with a name that isn't taken yet. */
     void reset() {
+        reloadDatasets();
         updating = true;
+        if (dataset.getItemCount() > 0) dataset.setSelectedIndex(0);
         name.setText(suggestName());
         layers.setValue(SettingsLimits.DEFAULT_HIDDEN_LAYERS);
         neurons.setValue(SettingsLimits.DEFAULT_NEURONS);
@@ -338,8 +378,9 @@ public final class NewNetworkScreen implements Screen {
     /** Updates everything that depends on the inputs: diagram, counts, enabled states. */
     private void refresh() {
         if (updating) return;
-        DatasetOption d = (DatasetOption) dataset.getSelectedItem();
-        if (d == null) return;
+        DatasetInfo info = (DatasetInfo) dataset.getSelectedItem();
+        if (info == null) return;
+        DatasetMeta d = info.meta();
         inputOutput.setText("<html>" + m.get("new.inputOutput", d.inputSize(), d.classCount()) + "</html>");
         inputOutput.setToolTipText(m.get("new.inputOutput.tip"));
 
@@ -363,11 +404,11 @@ public final class NewNetworkScreen implements Screen {
         Optional<String> existing = ctx.networks().findExisting(networkName);
         if (existing.isPresent() && !confirmReplace(existing.get())) return;
 
-        DatasetOption d = (DatasetOption) dataset.getSelectedItem();
-        NetworkStructure structure = NetworkStructure.of(d.inputSize(), sizes, d.classCount());
+        DatasetInfo d = (DatasetInfo) dataset.getSelectedItem();
+        NetworkStructure structure = NetworkStructure.of(d.meta().inputSize(), sizes, d.meta().classCount());
         TrainingSettings settings = training.value();
         NetworkDocument doc = NetworkDocument.createNew(networkName, structure, settings,
-                ThreadLocalRandom.current().nextLong(1, 1_000_000_000L));
+                ThreadLocalRandom.current().nextLong(1, 1_000_000_000L), d.id());
         try {
             if (existing.isPresent()) {
                 ctx.networks().delete(existing.get());

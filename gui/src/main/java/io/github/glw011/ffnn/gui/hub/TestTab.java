@@ -22,7 +22,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.experiment.TestService;
@@ -32,7 +32,10 @@ import io.github.glw011.ffnn.app.results.AppendStatus;
 import io.github.glw011.ffnn.app.task.TaskBusyException;
 import io.github.glw011.ffnn.app.task.TaskListener;
 import io.github.glw011.ffnn.engine.eval.TestResult;
+import io.github.glw011.ffnn.data.DatasetRole;
 import io.github.glw011.ffnn.gui.AppContext;
+import io.github.glw011.ffnn.gui.datasets.DatasetText;
+import io.github.glw011.ffnn.gui.datasets.ImportDatasetDialog;
 import io.github.glw011.ffnn.gui.digits.DigitViewer;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
@@ -47,7 +50,9 @@ public final class TestTab implements HubTab {
     private final Messages m;
     private final TestService service = new TestService();
     private final JPanel panel = new ScrollablePanel(new BorderLayout(0, Ui.GAP));
-    private final JComboBox<DatasetOption> dataset = new JComboBox<>(DatasetOption.available().toArray(DatasetOption[]::new));
+    private final JComboBox<HubContext.TestChoice> dataset = new JComboBox<>();
+    private final JLabel noFit = new JLabel(" ");
+    private boolean reloading;
     private final JButton run;
     private final JProgressBar progress = new JProgressBar();
     private final JLabel headline = new JLabel();
@@ -74,11 +79,34 @@ public final class TestTab implements HubTab {
             @Override public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
                                                                              int index, boolean sel, boolean focus) {
                 super.getListCellRendererComponent(list, value, index, sel, focus);
-                if (value instanceof DatasetOption d) setText(m.get("test.dataset." + d.id()));
+                if (value instanceof HubContext.TestChoice c) {
+                    String label = DatasetText.label(m, "test.dataset", c.dataset());
+                    if (c.fit().ok()) {
+                        setText(label);
+                    } else {
+                        setText(index < 0 ? label : "<html>" + esc(label) + "<br><small>" + esc(m.get("dataset.noFit", DatasetText.reason(m, c.fit())))
+                                + "</small></html>");
+                        if (!sel) setForeground(javax.swing.UIManager.getColor("Label.disabledForeground"));
+                    }
+                }
                 return this;
             }
         });
         dataset.setToolTipText(m.get("test.dataset.tip"));
+        dataset.setName("testDataset");
+        dataset.addActionListener(e -> datasetPicked());
+        hub.onTestDatasetChanged(this::reloadDatasets);
+        JButton importDataset = new JButton(m.get("import.button"));
+        importDataset.setToolTipText(m.get("import.button.tip"));
+        importDataset.addActionListener(e -> ImportDatasetDialog.open(panel, ctx, DatasetRole.TEST, imported -> {
+            hub.datasetsChanged();
+            HubContext.TestChoice c = choiceFor(imported.id());
+            if (c != null && c.fit().ok()) hub.chooseTestDataset(imported);
+            else if (c != null) noFit.setText("<html>" + m.get("import.importedNoFit", esc(imported.name()),
+                    esc(DatasetText.reason(m, c.fit()))) + "</html>");
+        }));
+        ctx.advanced().register(importDataset);
+        hub.changesNetwork(importDataset);
         run = Ui.primaryButton(m.get("test.run"));
         run.setToolTipText(m.get("test.run.tip"));
         run.setMnemonic(KeyEvent.VK_R);
@@ -90,13 +118,17 @@ public final class TestTab implements HubTab {
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, Ui.GAP, 0));
         controls.add(new JLabel(m.get("test.dataset")));
         controls.add(dataset);
+        controls.add(importDataset);
         controls.add(run);
         controls.add(progress);
 
         JPanel top = new JPanel(new BorderLayout(0, 6));
         top.add(Ui.note("<html>" + m.get("test.explain") + "</html>"), BorderLayout.NORTH);
         top.add(controls, BorderLayout.CENTER);
-        top.add(notice, BorderLayout.SOUTH);
+        JPanel notes = new JPanel(new java.awt.GridLayout(0, 1));
+        notes.add(noFit);
+        notes.add(notice);
+        top.add(notes, BorderLayout.SOUTH);
 
         headline.putClientProperty(FlatClientProperties.STYLE, "font: +16 bold");
         JPanel summary = new JPanel(new GridBagLayout());
@@ -117,7 +149,7 @@ public final class TestTab implements HubTab {
         JButton viewMistakes = new JButton(m.get("test.viewMistakes"));
         viewMistakes.setToolTipText(m.get("test.viewMistakes.tip"));
         viewMistakes.addActionListener(e -> {
-            if (hub.doc() != null && shown != null) DigitViewer.open(panel, m, hub.doc(), shown);
+            if (hub.doc() != null && shown != null) DigitViewer.open(panel, m, ctx.datasets(), hub.doc(), shown);
         });
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         actions.add(viewMistakes);
@@ -160,7 +192,52 @@ public final class TestTab implements HubTab {
         return scroll;
     }
 
+    @Override public void onSelected() {
+        reloadDatasets();
+    }
+
+    /** Refills the picker: every test dataset, the chosen one selected; ones that don't fit are greyed out. */
+    void reloadDatasets() {
+        reloading = true;
+        try {
+            dataset.removeAllItems();
+            DatasetInfo chosen = hub.testDataset();
+            for (HubContext.TestChoice c : hub.testChoices()) {
+                dataset.addItem(c);
+                if (chosen != null && c.dataset().id().equals(chosen.id())) dataset.setSelectedItem(c);
+            }
+            if (chosen == null) dataset.setSelectedIndex(-1);
+        } finally {
+            reloading = false;
+        }
+        noFit.setText(hub.testDataset() == null && hub.doc() != null ? "<html>" + m.get("test.noneFits") + "</html>" : " ");
+    }
+
+    private HubContext.TestChoice choiceFor(String id) {
+        return hub.testChoices().stream().filter(c -> c.dataset().id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** A dataset that doesn't fit can't be picked: say why and go back to the one in use. */
+    private void datasetPicked() {
+        if (reloading) return;
+        HubContext.TestChoice c = (HubContext.TestChoice) dataset.getSelectedItem();
+        if (c == null) return;
+        if (c.fit().ok()) {
+            noFit.setText(" ");
+            hub.chooseTestDataset(c.dataset());
+        } else {
+            String why = "<html>" + m.get("test.cantUse", esc(c.dataset().name()), esc(DatasetText.reason(m, c.fit()))) + "</html>";
+            reloadDatasets();
+            noFit.setText(why);
+        }
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
     @Override public void documentChanged(NetworkDocument doc) {
+        reloadDatasets();
         if (running) return;
         Optional<TestRecord> current = doc.currentScore();
         if (current.isPresent()) show(current.get());
@@ -173,9 +250,13 @@ public final class TestTab implements HubTab {
     private void runTest() {
         NetworkDocument doc = hub.doc();
         if (doc == null || running) return;
-        DatasetOption data = (DatasetOption) dataset.getSelectedItem();
+        DatasetInfo data = hub.testDataset();
+        if (data == null) {
+            ctx.errors().show(panel, m.get("test.noneFits.what"), m.get("test.noneFits.todo"), null);
+            return;
+        }
         try {
-            ctx.tasks().submit(service.task(doc, data), new TaskListener<TestService.Progress, TestRecord>() {
+            ctx.tasks().submit(service.task(doc, ctx.datasets(), data), new TaskListener<TestService.Progress, TestRecord>() {
                 @Override public void onProgress(TestService.Progress p) {
                     progress.setIndeterminate(false);
                     progress.setMaximum(p.total());
@@ -241,6 +322,11 @@ public final class TestTab implements HubTab {
         bars.setValues(v, labels);
         results.setVisible(true);
         panel.revalidate();
+    }
+
+    /** For tests: why a dataset can't be used, if one was refused. */
+    String noFitText() {
+        return noFit.getText();
     }
 
     /** For tests: the big score text. */

@@ -12,7 +12,9 @@ import java.util.function.LongSupplier;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.Compatibility;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
+import io.github.glw011.ffnn.app.data.DatasetLibrary;
 import io.github.glw011.ffnn.app.data.DatasetSamples;
 import io.github.glw011.ffnn.app.document.EpochRecord;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
@@ -65,21 +67,33 @@ public final class ExperimentService {
     }
 
     /**
-     * An experiment on {@code doc} with its current structure and settings, as a task. Reads the
-     * document now (call on the UI thread); the data is loaded when the task runs.
+     * An experiment on {@code doc} with its current structure and settings, as a task: it learns from the
+     * network's own training dataset and each trial is tested on {@code test}. Reads the document now (call on
+     * the UI thread); the data is loaded from {@code library} when the task runs.
+     *
+     * @throws IllegalArgumentException (when the task runs) if a dataset doesn't fit the network
      */
-    public Task<ExperimentEvent, ExperimentResult> task(NetworkDocument doc, int trials, Long seed, DatasetOption data) {
+    public Task<ExperimentEvent, ExperimentResult> task(NetworkDocument doc, int trials, Long seed, DatasetLibrary library,
+                                                        DatasetInfo test) {
         NetworkStructure structure = doc.structure();
         TrainingSettings settings = doc.settings();
+        String trainingId = doc.trainingDataset();
         Set<String> usedRunIds = doc.history().trainingRuns().stream().map(TrainingRun::runId).collect(Collectors.toSet());
         return ctx -> {
-            Samples training = new DatasetSamples(data.training().get());
+            Samples training = fitted(library.load(trainingId), structure);
             ctx.token().throwIfCancelled();
-            Samples test = new DatasetSamples(data.test().get());
-            ExperimentRequest req = new ExperimentRequest(structure, settings, trials, seed, training, test,
-                    data.testName(), usedRunIds);
+            Samples testSamples = fitted(library.load(test), structure);
+            ExperimentRequest req = new ExperimentRequest(structure, settings, trials, seed, training, testSamples,
+                    test.name(), usedRunIds);
             return run(req, e -> deliver(ctx, e), ctx.token());
         };
+    }
+
+    /** The dataset as samples for this network, or a clear error if it doesn't fit (FR-94). */
+    static Samples fitted(io.github.glw011.ffnn.data.Dataset data, NetworkStructure structure) {
+        Compatibility c = Compatibility.check(data.meta(), structure);
+        if (!c.ok()) throw new IllegalArgumentException("\"" + data.meta().name() + "\": " + c.explanation());
+        return new DatasetSamples(data, structure.outputSize());
     }
 
     /** Progress updates may be thinned out; "trial finished" events must all arrive. */

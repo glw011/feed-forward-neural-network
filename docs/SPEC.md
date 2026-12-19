@@ -319,7 +319,8 @@ from), `weights`, `biases`, and `history`. The history has two lists: `trainingR
 settings, per-epoch metrics, and outcome) and `tests` (each test's dataset, the run/trial whose weights
 were tested, per-class counts, confusion matrix, and misclassifications with index, true and predicted
 label, and probabilities). Tests are kept separate from runs because imported weights have no run.
-Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
+Last comes `trainingDataset`, the id of the dataset the network learns from (FR-93); files without it
+learn from the bundled MNIST training set. Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
 Saving writes to a temporary file and then renames it, so a crash cannot corrupt an existing file.
 
 ---

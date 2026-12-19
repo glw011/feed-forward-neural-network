@@ -192,3 +192,23 @@ your **Documents** folder. You can change that in **Settings**.
 - **Advanced** (top right) unlocks extra settings for bigger experiments: a different number of neurons for
   each layer, the training settings (epochs, batch size, learning rate), and the seed. You don't need it for
   the main experiment.
+
+## 10. For grown-ups: using your own data
+
+With **Advanced** on, an **Import…** button appears next to the dataset pickers on the New Network screen
+and on the Test tab. It brings in other datasets, for example EMNIST letters or a set you made yourself:
+
+- **A CSV file** with one example per line: the answer first (0, 1, 2, …), then the numbers 0–255. A
+  header line is fine.
+- **Two IDX files**, the images file and the labels file, in the original MNIST format (`.gz` or not).
+  Select both at once.
+
+The import window shows what it found, or which line or record is wrong. Then give the dataset a name,
+choose whether it's for practice (training) or testing, and its picture size (filled in for you when the
+numbers make a square, like 28 × 28). The files are copied into the `datasets` folder in your workspace.
+
+- A network made from an imported practice set always learns from that set. Its input and output sizes
+  come from the data.
+- The Test tab lists every test set. The ones that don't fit the open network are greyed out, with the
+  reason shown. Each training trial is tested on the test set chosen there.
+- Results go into their own files named after the test set, e.g. `my-letters_runs.csv`.
