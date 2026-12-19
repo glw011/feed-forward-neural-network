@@ -22,6 +22,11 @@ public final class DatasetReaders {
         return List.copyOf(READERS);
     }
 
+    /** The reader with this {@link DatasetReader#id()}, if registered. */
+    public static java.util.Optional<DatasetReader> byId(String id) {
+        return READERS.stream().filter(r -> r.id().equals(id)).findFirst();
+    }
+
     /** The first reader that accepts {@code files}. */
     public static DatasetReader forFiles(List<Path> files) throws IOException {
         for (DatasetReader reader : READERS) if (reader.accepts(files)) return reader;
