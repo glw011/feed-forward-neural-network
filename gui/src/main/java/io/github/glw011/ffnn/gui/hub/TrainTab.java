@@ -7,7 +7,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
-import java.io.IOException;
 import java.util.Optional;
 
 import javax.swing.BorderFactory;
@@ -22,7 +21,6 @@ import javax.swing.SpinnerNumberModel;
 
 import io.github.glw011.ffnn.app.data.DatasetInfo;
 import io.github.glw011.ffnn.data.BundledDatasets;
-import io.github.glw011.ffnn.app.document.NameValidator;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.SettingsLimits;
 import io.github.glw011.ffnn.app.document.TrainingStatus;
@@ -39,7 +37,6 @@ import io.github.glw011.ffnn.gui.AppContext;
 import io.github.glw011.ffnn.gui.support.Format;
 import io.github.glw011.ffnn.gui.support.Messages;
 import io.github.glw011.ffnn.gui.support.Ui;
-import io.github.glw011.ffnn.gui.widgets.NameDialog;
 import io.github.glw011.ffnn.gui.widgets.ProgressPanel;
 import io.github.glw011.ffnn.gui.widgets.ScrollablePanel;
 import io.github.glw011.ffnn.gui.widgets.ValidatedField;
@@ -288,20 +285,9 @@ public final class TrainTab implements HubTab {
 
     /** Saves the network as it is now under a new name; the open network is the one that retrains. */
     private boolean saveCopy(NetworkDocument doc) {
-        Optional<String> name = NameDialog.ask(panel, m, m.get("hub.saveAs.title"), m.get("train.copy.prompt"),
-                m.get("hub.saveAs.default", doc.name()), s -> NameValidator.problem(s)
-                        .or(() -> ctx.networks().findExisting(s.trim()).map(x -> m.get("hub.nameTaken", x))));
-        if (name.isEmpty()) return false;
-        NetworkDocument copy = new NetworkDocument(name.get(), doc.network().copy(), doc.settings(), doc.status(),
-                doc.weightsOrigin(), doc.history().copy(), doc.trainingDataset());
-        try {
-            ctx.networks().save(copy);
-            notice.setText(m.get("train.copy.saved", copy.name()));
-            return true;
-        } catch (IOException e) {
-            ctx.errors().show(panel, m.get("save.failed", copy.name()), m.get("save.failed.todo"), e);
-            return false;
-        }
+        Optional<String> copy = NetworkCopies.saveCopy(panel, ctx, doc);
+        copy.ifPresent(name -> notice.setText(m.get("train.copy.saved", name)));
+        return copy.isPresent();
     }
 
     private void finished() {

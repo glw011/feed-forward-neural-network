@@ -11,7 +11,8 @@ public final class HubTabs {
                 new TrainTab(hub),
                 new TestTab(hub),
                 new TryItTab(hub),
-                new ResultsTab(hub)
+                new ResultsTab(hub),
+                new WeightsTab(hub)
         );
     }
 }
