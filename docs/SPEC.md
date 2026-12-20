@@ -5,7 +5,7 @@
 | **Status** | DRAFT, awaiting review |
 | **Last updated** | 2026-12-13 |
 | **App name** | *Bean Machine* (set in `app.properties`; see [§9](#9-configuration--naming)) |
-| **Companion docs** | [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) (delivery tiers: Alpha → Beta → v1.0) |
+| **Companion docs** | [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) (delivery tiers: Alpha → Beta → v1.0 → v1.1) |
 
 ---
 
@@ -76,7 +76,8 @@ Priorities use MoSCoW: **MUST** (required for v1.0 and the definition of done), 
 - Finishing the legacy CLI menus. It only has to compile ([FR-90](#fr-9-legacy-cli)).
 - Network types other than fully-connected feed-forward (CNNs and similar). Optimizers other than mini-batch SGD.
 - Multi-threaded or GPU training. The engine design must not rule these out later.
-- Localization, cloud sync, sharing networks between users.
+- Localization, cloud sync, sharing networks between users. (v1.1 adds moving a project between
+  computers by file, [FR-10](#fr-10-projects-backups-and-moving-work-between-computers-v11); there is still no network sync.)
 
 ### 2.3 Likely future requests (design for, don't build)
 
@@ -212,6 +213,28 @@ Each requirement has an ID that GitHub issues will reference. Acceptance criteri
 | FR-97 | MUST | **About** screen: app name and version, plus MNIST attribution and its license (CC BY-SA 3.0). |
 | FR-98 | MUST | Friendly errors: no stack traces in dialogs. Each error message says what happened and what to do. Full details go to a log file in the workspace `logs/` folder. |
 
+### FR-10 Projects, backups, and moving work between computers (v1.1)
+
+A **project** is a named collection of networks and results, such as *My Experiments* or
+*Just For Fun*. Every network, results CSV, export, imported dataset, and trash item belongs to
+exactly one project. The student uses projects to keep separate pieces of work apart. A project
+can also be carried to another computer as one file, either one she exports on purpose or a
+backup the app made on its own.
+
+| ID | Pri | Requirement |
+|---|---|---|
+| FR-100 | MUST | **Project screen.** The app opens to a screen with **Create a New Project** and **Open an Existing Project**. The projects are listed with the most recently used one first and selected, so Enter reopens it. The list shows each project's name, number of networks, and when it was last used. The toolbar always shows the open project's name. **Switch project** is available from Home and goes back to this screen. |
+| FR-101 | MUST | **Creating a project** asks for a name. Names follow the same rules as network names ([FR-24](#fr-2-creating-a-network)), and two projects can't share a name (ignoring case). The new project opens straight away. |
+| FR-102 | MUST | **Renaming and deleting projects** from the project screen. A project can't be renamed or deleted while it is open. Renaming also renames its backups folder. A deleted project moves to the app's `Trash/` folder (recoverable by hand), and its backups are **kept**. Deleting asks for confirmation and says how many networks the project holds. |
+| FR-103 | MUST | **Upgrading from v1.0.** On the first launch after the upgrade, if the workspace has v1.0 content (`networks/`, `results/`, `datasets/`, `trash/` at the top level), the app asks for a name for it (pre-filled with "My Experiments"). It first writes a backup of that content, then moves it into the new project. Nothing is deleted. If any step fails, the v1.0 content stays where it was and the error is shown. |
+| FR-104 | MUST | **Export ("Take my work with me…")**, from Home and Settings, writes the open project to one `.beanmachine` file ([§6.6](#66-project-archive-beanmachine)) at a location the student chooses, such as a USB stick. The default file name is `<project> <yyyy-mm-dd>.beanmachine`. Unsaved changes are saved or discarded first ([FR-13](#fr-1-home-screen--navigation)). It runs in the background, and the student is told when the file is complete. |
+| FR-105 | MUST | **Automatic backups.** When the app closes, and when the student switches to another project or creates one, the open project is written to `Backups/<project>/` in the same format as an export. This happens after any unsaved-changes prompt, while a short "Backing up…" message shows. File names carry the local date and time plus the epoch seconds, e.g. `My Experiments 2026-12-20 15-30 (1766244600).beanmachine`. Each project keeps its **5** newest backups, and older ones are deleted. **No backup is written if nothing changed** since the newest one (compared by content fingerprint), so the good backups are never pushed out by unchanged copies. Backups are written to a temporary file and then renamed, so an interrupted backup never replaces a complete one. If a backup fails, the app still closes, the reason is logged, and a message says the work itself is still saved. |
+| FR-106 | MUST | **Import ("Bring in work from another computer…")**, from the project screen, Home, and Settings, reads a `.beanmachine` file (an export or a backup). The file's project is matched to a project on this computer by project id, then by name. **No match:** the project is created. **Match:** the file is merged into it ([FR-107](#fr-10-projects-backups-and-moving-work-between-computers-v11)), after an automatic backup of the local project labelled "before import". If the matched project is open, unsaved changes are handled first. The app then opens the imported project. |
+| FR-107 | MUST | **Merge rules.** **Networks:** a network that only exists in the file is added. If both have it (same name), the histories are compared ([§6.5](#65-saved-network-nnetjson)). (a) If they are identical, the more recently saved copy is kept. (b) If one history continues the other (same training runs, tests and imports, plus more), the longer one is kept. (c) Otherwise the network changed on both computers: both are kept, and the incoming copy is renamed "<name> (other computer)", or "(other computer 2)" and so on. A local copy that is replaced moves to the project's trash. **Results CSVs:** rows are merged by file and header. Rows already present (an exact match) are skipped, and the rest are added in timestamp order. A file whose header differs goes to the next numbered file (`…-2.csv`), as in [FR-60](#fr-6-results--csv-export). **Detail exports:** copied if missing; a same-named file with different content gets a numbered name. **Datasets:** added if missing. If the id exists with different content, the incoming one gets a new id and the incoming networks that use it are updated. The trash in the file is ignored. |
+| FR-108 | MUST | **Import summary.** After an import, a dialog lists what happened in plain words: networks added, updated, kept as "(other computer)" copies, and unchanged; results rows added; datasets added. |
+| FR-109 | MUST | **Finding backups.** Settings shows the backups folder and has an **Open backups folder** button. The user guide explains how a grown-up can find the newest backup (in Finder or File Explorer) and email it. |
+| FR-110 | SHOULD | Import refuses files that aren't Bean Machine archives, that were made by a newer app (higher `formatVersion`), or that are damaged (a fingerprint mismatch). Nothing changes, and a clear message is shown. |
+
 ---
 
 ## 4. Neural-network engine requirements
@@ -325,6 +348,18 @@ Last comes `trainingDataset`, the id of the dataset the network learns from (FR-
 learn from the bundled MNIST training set. Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
 Saving writes to a temporary file and then renames it, so a crash cannot corrupt an existing file.
 
+### 6.6 Project archive (`.beanmachine`)
+
+Exports and backups use the same format: a ZIP file with the extension `.beanmachine`. It holds
+`manifest.json` plus the project's `networks/`, `results/` (including `details/`), and `datasets/`
+folders, with paths relative to the project. `trash/` is never included.
+`manifest.json` holds `formatVersion` (1), `appVersion`, `kind` (`export` / `backup` / `before-import`),
+`projectId` (a UUID from the project's `project.json`), `projectName`, `createdAt` (ISO-8601) and
+`createdEpoch` (seconds), and `files`: each path with its size and SHA-256. `fingerprint` is the SHA-256 of
+the sorted `path:sha256` lines. It tells "unchanged since the last backup" apart from a real change,
+and it detects damage on import. Unknown fields are ignored. As with `.nnet.json`, fields are
+only ever added.
+
 ---
 
 ## 7. UI / UX requirements
@@ -362,9 +397,13 @@ Saving writes to a temporary file and then renames it, so a crash cannot corrupt
   occurrence of the name reads from here. Renaming the app means editing this one file (plus the
   installer metadata, which Gradle reads from the same file).
 - Default workspace: `~/Documents/<app.name>/`, or `~/<app.name>/` if there is no Documents folder.
-  It contains `networks/`, `results/`, `results/details/`, `datasets/`, `logs/`, `trash/`.
-- User preferences (workspace path, theme, font size, window bounds, recent networks) are stored
-  through `java.util.prefs`, separately from the workspace.
+  From v1.1 it contains `Projects/<project>/` (each with `project.json`, `networks/`, `results/`,
+  `results/details/`, `datasets/`, `trash/`), `Backups/<project>/`, `Trash/` (deleted projects) and
+  `logs/`. The bundled MNIST data lives inside the app, not in the workspace. **Move workspace**
+  moves all of it.
+- User preferences (workspace path, theme, font size, window bounds, last project) are stored
+  through `java.util.prefs`, separately from the workspace. Per-project state (recent networks, last
+  network) lives in the project's `project.json`, so it travels with the project.
 
 ---
 
@@ -426,3 +465,4 @@ Assumptions made while writing this spec. Confirm or correct them during review.
 | A6 | `deprecated/NNp2.java` stays in the repository as a reference only and is not part of the build. |
 | A7 | The current uncommitted work is snapshotted onto the `cc/dev` integration branch (created from `f36eb0a`) as the first roadmap step. See [ROADMAP.md](ROADMAP.md#branching). |
 | A8 | Besides layer sizes and training settings, Advanced mode also gates seed entry, weights import/export, and custom dataset import, keeping the default screens simple for the student. Any of these can be moved back into the simple mode. |
+| A9 | (v1.1) Backups stay on the same computer as the work. They protect against a damaged file or a mistake, not a lost disk. Exports to a USB stick or email cover that. Five backups per project at about 0.5 MB per network (compressed) is small enough to email (a 20-network project is about 10 MB). |
