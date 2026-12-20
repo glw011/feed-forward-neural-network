@@ -11,5 +11,5 @@ rootProject.name = "feed-forward-neural-network"
 
 include("engine", "data", "app", "gui")
 
-// The legacy `cli` module stays out of the build until issue #38 (roadmap 3.8)
-// updates it to compile against the new `app` services.
+// The legacy command-line menus (FR-90): kept compiling, not finished, not part of the GUI distribution.
+include("cli")

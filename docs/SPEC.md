@@ -1,17 +1,17 @@
-# Digit Lab: Product Specification
+# Bean Machine: Product Specification
 
 | | |
 |---|---|
 | **Status** | DRAFT, awaiting review |
 | **Last updated** | 2026-12-13 |
-| **Working app name** | *Digit Lab* (placeholder, set in `app.properties`; see [§9](#9-configuration--naming)) |
+| **App name** | *Bean Machine* (set in `app.properties`; see [§9](#9-configuration--naming)) |
 | **Companion docs** | [ARCHITECTURE.md](ARCHITECTURE.md) · [ROADMAP.md](ROADMAP.md) (delivery tiers: Alpha → Beta → v1.0) |
 
 ---
 
 ## 1. Purpose
 
-Digit Lab is a desktop application that lets a 4th-grade student design, train, and test simple
+Bean Machine is a desktop application that lets a 4th-grade student design, train, and test simple
 feed-forward neural networks on the MNIST handwritten-digit dataset, then export the results
 for graphing in Excel.
 
@@ -299,14 +299,16 @@ epoch, train_loss, train_accuracy_pct, test_accuracy_pct, seconds
 In long format, which is easy to read and to round-trip:
 
 ```
-# digit-lab-weights v1, structure=784-64-10
+# ffnn-weights v1, structure=784-64-10
 layer, neuron, input, value
 1, 0, 0, 0.0123      ← weight from input 0 to neuron 0 of layer 1
 1, 0, bias, 0.0      ← bias of neuron 0 of layer 1
 …
 ```
 
-Layer 1 is the first hidden layer (or the output layer if there are no hidden layers).
+Layer 1 is the first hidden layer (or the output layer if there are no hidden layers). The tag `ffnn-weights`
+stays the same when the app is renamed, so files keep working; on import any `<name>-weights v1` tag is
+accepted. Values are written at full precision, so importing a file gives back exactly the same network.
 
 ### 6.5 Saved network (`.nnet.json`)
 
@@ -319,7 +321,8 @@ from), `weights`, `biases`, and `history`. The history has two lists: `trainingR
 settings, per-epoch metrics, and outcome) and `tests` (each test's dataset, the run/trial whose weights
 were tested, per-class counts, confusion matrix, and misclassifications with index, true and predicted
 label, and probabilities). Tests are kept separate from runs because imported weights have no run.
-Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
+Last comes `trainingDataset`, the id of the dataset the network learns from (FR-93); files without it
+learn from the bundled MNIST training set. Unknown fields are ignored. Loading a file with a higher `formatVersion` shows a clear message instead of failing.
 Saving writes to a temporary file and then renames it, so a crash cannot corrupt an existing file.
 
 ---
@@ -354,8 +357,8 @@ Saving writes to a temporary file and then renames it, so a crash cannot corrupt
 
 ## 9. Configuration & naming
 
-- `app.properties` (a classpath resource) holds `app.name` (placeholder **Digit Lab**), `app.id`
-  (`digit-lab`, used for folder and installer names), and `app.version`. Every user-visible
+- `app.properties` (a classpath resource) holds `app.name` (**Bean Machine**), `app.id`
+  (`bean-machine`, used for folder and installer names), and `app.version`. Every user-visible
   occurrence of the name reads from here. Renaming the app means editing this one file (plus the
   installer metadata, which Gradle reads from the same file).
 - Default workspace: `~/Documents/<app.name>/`, or `~/<app.name>/` if there is no Documents folder.

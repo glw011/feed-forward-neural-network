@@ -82,4 +82,26 @@ class NetworkHubScreenTest {
         assertThat(ctx.session().current()).isNull();
         ctx.tasks().close();
     }
+
+    @Test
+    void theWeightsTabOnlyShowsInAdvancedMode() throws Exception {
+        Throwable[] failure = new Throwable[1];
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                AppPreferences prefs = new AppPreferences(new MemoryPreferenceStore());
+                AppContext ctx = AppContext.create(AppConfig.get(), prefs, new Workspace(dir).ensureCreated(),
+                        Messages.load(AppConfig.get()));
+                NetworkHubScreen hubScreen = new NetworkHubScreen(ctx);
+                assertThat(hubScreen.tabTitles()).containsExactly("Train", "Test", "Try It", "Results");
+                prefs.setAdvancedMode(true);
+                assertThat(hubScreen.tabTitles()).containsExactly("Train", "Test", "Try It", "Results", "Weights");
+                prefs.setAdvancedMode(false);
+                assertThat(hubScreen.tabTitles()).doesNotContain("Weights");
+                ctx.tasks().close();
+            } catch (Throwable t) {
+                failure[0] = t;
+            }
+        });
+        if (failure[0] != null) throw new AssertionError(failure[0]);
+    }
 }

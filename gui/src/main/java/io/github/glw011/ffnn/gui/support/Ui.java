@@ -76,6 +76,21 @@ public final class Ui {
     }
 
     /** Ctrl on Windows/Linux, Cmd on macOS (Ctrl when there's no screen, e.g. in tests). */
+    /**
+     * UX-3: in a read-only table Tab moves on to the next control instead of to the next cell (the arrow
+     * keys still move between rows), so the keyboard never gets stuck in it.
+     */
+    public static <T extends javax.swing.JTable> T tabLeaves(T table) {
+        table.setFocusTraversalKeys(java.awt.KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS, java.util.Set.of(
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_TAB, 0),
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_TAB, java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+        table.setFocusTraversalKeys(java.awt.KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS, java.util.Set.of(
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_TAB, java.awt.event.InputEvent.SHIFT_DOWN_MASK),
+                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_TAB,
+                        java.awt.event.InputEvent.SHIFT_DOWN_MASK | java.awt.event.InputEvent.CTRL_DOWN_MASK)));
+        return table;
+    }
+
     public static int menuShortcutMask() {
         try {
             return java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();

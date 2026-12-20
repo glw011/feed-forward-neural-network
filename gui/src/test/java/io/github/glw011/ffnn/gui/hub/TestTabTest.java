@@ -43,6 +43,9 @@ class TestTabTest {
                 TestTab tab = new TestTab(HubContext.create(ctx));
                 tab.documentChanged(doc);
                 assertThat(tab.headlineText()).startsWith("80");
+                tab.grid().setSize(tab.grid().getPreferredSize());
+                assertThat(tab.grid().getToolTipText(new java.awt.event.MouseEvent(tab.grid(), 0, 0, 0, 1, 1, 0, false)))
+                        .isNull();   // label margin, not a cell
                 ctx.tasks().close();
             } catch (Throwable t) {
                 failure[0] = t;

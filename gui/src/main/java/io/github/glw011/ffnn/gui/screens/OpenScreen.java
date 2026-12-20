@@ -60,7 +60,7 @@ public final class OpenScreen implements Screen {
         panel.add(Ui.heading(m.get("open.heading")), BorderLayout.NORTH);
 
         model = new Model(m);
-        table = new JTable(model);
+        table = Ui.tabLeaves(new JTable(model));
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(table.getRowHeight() + 10);
         table.setFillsViewportHeight(true);
@@ -177,7 +177,7 @@ public final class OpenScreen implements Screen {
         if (s == null) return;
         Messages m = ctx.messages();
         String[] options = {m.get("delete.yes"), m.get("unsaved.cancel")};
-        int answer = JOptionPane.showOptionDialog(panel, m.get("delete.confirm", s.name()), m.get("delete.title"),
+        int answer = JOptionPane.showOptionDialog(panel, deleteMessage(m, s), m.get("delete.title"),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE, null, options, options[1]);
         if (answer != 0) return;
         try {
@@ -187,6 +187,12 @@ public final class OpenScreen implements Screen {
             ctx.errors().show(panel, m.get("delete.failed", s.name()), m.get("delete.failed.todo"), e);
         }
         refresh();
+    }
+
+    /** Names exactly what deleting loses (UX-6). */
+    static String deleteMessage(Messages m, NetworkSummary s) {
+        String best = s.bestAccuracy() == null ? "" : m.get("delete.best", Format.percent(s.bestAccuracy()));
+        return m.get("delete.confirm", s.name(), s.structure(), best);
     }
 
     private void bindKey(int key, String name, Runnable action) {

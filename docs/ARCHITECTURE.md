@@ -1,4 +1,4 @@
-# Digit Lab: Architecture
+# Bean Machine: Architecture
 
 | | |
 |---|---|
@@ -122,10 +122,13 @@ instances derived from the seed.
 | `TrainingStatus` (enum) | `UNTRAINED`, `TRAINED`, `NEEDS_RETRAINING`, `TRAINED_IMPORTED`. All transitions go through `NetworkDocument`. For example, `updateTrainingSettings(newSettings)` returns a `SettingsChange` diff, which the GUI uses for the "Are you sure?" dialog, and sets `NEEDS_RETRAINING` only when the network was trained and a value actually changed (FR-48/48a). |
 | `AppPreferences` | Wraps `java.util.prefs`: Advanced mode, theme, font size, workspace path, recent networks, window bounds. Observable, so screens react when Advanced mode is toggled (FR-15). |
 | `NetworkRepository` | Lists, loads, saves (atomically), renames, and deletes `.nnet.json` files. Handles format versions. |
+| `DatasetLibrary` | Lists the bundled MNIST sets plus datasets imported into `workspace/datasets/<id>/` (copied files + `dataset.json` metadata). Importing is `prepare` (read and validate, FR-94) then `add` (name, role, optional image size; copied in atomically, FR-93). Loads and caches samples. |
+| `Compatibility` | Whether a dataset fits a network: values per sample = inputs, classes ≤ outputs. Gives the reason as a kind plus the two numbers, so the GUI can word it. `DatasetSamples` can present a dataset with fewer classes as having as many as the network's outputs. |
 | `ExperimentService` | Runs N trials as a `Task<ExperimentResult>`: re-initialize, train, evaluate each epoch, keep the best weights, roll back on cancel (FR-41…47). |
 | `TestService`, `InferenceService` | Run a test on its own; predict a single preprocessed image. |
 | `ResultsLog` | Appends trial and run rows to the per-dataset CSVs. If a file is locked, it retries and queues the write (FR-65). |
-| `CsvExporter`s | `TestDetailExporter`, `LearningCurveExporter`, `WeightsCsvExporter`/`Importer`. All share a small `CsvWriter` (UTF-8 BOM, quoting). |
+| `CsvExporter`s | `TestDetailsExporter`, `LearningCurveExporter` (registry: `Exporters`). They share a small `CsvWriter` (UTF-8 BOM, quoting). |
+| `WeightsCsv` | Writes and reads weights and biases in the long format of SPEC §6.4. Import checks the exact shape (naming the difference) and that every value appears once; `importInto` changes the document only when the whole file is good, and records a `WeightsImport` in the history. |
 | `Task<T>` / `TaskRunner` | Background-work abstraction: progress events, cancellation, completion. The GUI adapts it to `SwingWorker`; the CLI runs it inline. |
 
 ### 4.4 `gui`
@@ -140,7 +143,7 @@ instances derived from the seed.
 
 ### 4.5 `cli`
 
-`NetworkCli` moves here and is changed only enough to compile against `app` (FR-90).
+`NetworkCli` moves here and is changed only enough to compile against `app` (FR-90). Its old types (`NeuralNetwork`, `NetworkContainer`, `DataSet`, …) are thin stand-ins in `cli.legacy` that delegate to `engine`, `data` and `app`. The menus are not finished and the module is not packaged with the GUI.
 
 ---
 
@@ -161,6 +164,7 @@ instances derived from the seed.
 
 - The Swing EDT is used only for UI work. Every `Task` runs on a single background executor, so only one long task runs at a time (FR-42).
 - Progress events are throttled to about 10 per second before they reach the EDT.
+- To check UX-5 (no UI-thread block over 200 ms), start the app with `-Dbeanmachine.edtWatchdog=200`. `EdtWatchdog` then logs every UI event that takes longer, with a stack trace of where the UI thread was.
 - Cancellation: the `CancellationToken` is checked between batches, which keeps the response under 1 second (FR-43). On cancel, `ExperimentService` restores the snapshot of the weights it took before the run.
 - Training is single-threaded so results stay deterministic (EN-8). Parallel batch computation could be added later behind the `Trainer` interface without changing callers.
 

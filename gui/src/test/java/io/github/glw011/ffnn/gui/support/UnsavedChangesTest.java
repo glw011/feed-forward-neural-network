@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.SettingsLimits;
+import io.github.glw011.ffnn.app.AppConfig;
 import io.github.glw011.ffnn.engine.model.NetworkStructure;
 
 class UnsavedChangesTest {
@@ -20,9 +21,9 @@ class UnsavedChangesTest {
     }
 
     UnsavedChanges answering(UnsavedChanges.Choice choice) {
-        return new UnsavedChanges((parent, name) -> {
+        return new UnsavedChanges((parent, doc) -> {
             asked.incrementAndGet();
-            assertThat(name).isEqualTo("Net");
+            assertThat(doc.name()).isEqualTo("Net");
             return choice;
         });
     }
@@ -49,5 +50,21 @@ class UnsavedChangesTest {
     boolean save() {
         saves.incrementAndGet();
         return true;
+    }
+
+    @Test
+    void messageNamesWhatWouldBeLost() {
+        Messages m = Messages.load(AppConfig.get());
+        NetworkDocument doc = dirtyDoc();
+        assertThat(UnsavedChanges.message(m, doc)).contains("the whole network").doesNotContain("training results");
+        doc.markSaved();
+        doc.rename("Net 2");
+        doc.updateTrainingSettings(new io.github.glw011.ffnn.engine.train.TrainingSettings(
+                SettingsLimits.DEFAULT_TRAINING.epochs() + 1, SettingsLimits.DEFAULT_TRAINING.batchSize(),
+                SettingsLimits.DEFAULT_TRAINING.learningRate()));
+        assertThat(UnsavedChanges.message(m, doc)).contains("Net 2").contains("its new name")
+                .contains("training settings you changed").doesNotContain("whole network");
+        doc.markSaved();
+        assertThat(doc.unsavedChanges()).isEmpty();
     }
 }

@@ -30,6 +30,9 @@ public final class Appearance {
         UIManager.put("Component.arc", 8);
         UIManager.put("TextComponent.arc", 8);
         UIManager.put("ScrollBar.showButtons", false);
+        // UX-3: Home, Help and Advanced are each reachable with Tab (not only with the arrow keys)
+        UIManager.put("ToolBar.focusableButtons", true);
+        UIManager.put("ToolBar.arrowKeysOnlyNavigation", false);
         UIManager.put("TabbedPane.showTabSeparators", true);
     }
 

@@ -21,7 +21,8 @@ import javax.swing.JTable;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 
-import io.github.glw011.ffnn.app.data.DatasetOption;
+import io.github.glw011.ffnn.app.data.DatasetInfo;
+import io.github.glw011.ffnn.data.BundledDatasets;
 import io.github.glw011.ffnn.app.document.NetworkDocument;
 import io.github.glw011.ffnn.app.document.TestRecord;
 import io.github.glw011.ffnn.app.document.TrainingRun;
@@ -52,13 +53,14 @@ public final class ResultsTab implements HubTab {
 
     public ResultsTab(HubContext hub) {
         this.hub = hub;
+        hub.onTestDatasetChanged(this::refreshFiles);
         this.ctx = hub.app();
         this.m = ctx.messages();
         model = new HistoryModel(m);
         JPanel content = new ScrollablePanel(new BorderLayout(0, Ui.GAP));
         content.setBorder(Ui.padding(Ui.GAP));
 
-        table = new JTable(model);
+        table = Ui.tabLeaves(new JTable(model));
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setRowHeight(table.getRowHeight() + 6);
@@ -81,7 +83,7 @@ public final class ResultsTab implements HubTab {
         viewPictures = new JButton(m.get("results.viewMistakes"));
         viewPictures.setToolTipText(m.get("results.viewMistakes.tip"));
         viewPictures.addActionListener(e -> selectedRow().filter(r -> r.test() != null)
-                .ifPresent(r -> DigitViewer.open(viewPictures, m, hub.doc(), r.test())));
+                .ifPresent(r -> DigitViewer.open(viewPictures, m, ctx.datasets(), hub.doc(), r.test())));
         table.getSelectionModel().addListSelectionListener(e -> updateExport());
         updateExport();
         autoAppend = new JCheckBox(m.get("results.autoAppend"), ctx.prefs().autoAppendResults());
@@ -139,10 +141,11 @@ public final class ResultsTab implements HubTab {
     private void refreshFiles() {
         NetworkDocument doc = hub.doc();
         if (doc == null) return;
-        DatasetOption data = DatasetOption.mnist();
+        DatasetInfo test = hub.testDataset();
+        String testName = test != null ? test.name() : BundledDatasets.MNIST_TEST_NAME;
         try {
-            Path trials = ctx.results().trialsFile(data.testName(), doc.structure());
-            Path runs = ctx.results().runsFile(data.testName());
+            Path trials = ctx.results().trialsFile(testName, doc.structure());
+            Path runs = ctx.results().runsFile(testName);
             files.setText("<html>" + m.get("results.files.where", esc(ctx.workspace().results().toString()))
                     + "<br>• <b>" + esc(runs.getFileName().toString()) + "</b> — " + m.get("results.files.runs")
                     + "<br>• <b>" + esc(trials.getFileName().toString()) + "</b> — " + m.get("results.files.trials")

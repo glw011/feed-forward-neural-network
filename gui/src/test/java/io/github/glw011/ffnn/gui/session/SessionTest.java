@@ -42,7 +42,7 @@ class SessionTest {
             @Override public void show(java.awt.Component p, String what, String todo, Throwable cause) {
                 changes.add("error: " + what);
             }
-        }, new UnsavedChanges((parent, name) -> answer));
+        }, new UnsavedChanges((parent, doc) -> answer));
         session.addListener(d -> changes.add(d == null ? "closed" : "opened " + d.name()));
     }
 
