@@ -155,6 +155,27 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 
 ---
 
+# v1.1: projects and backups
+
+## M7 · v1.1
+
+Specified in SPEC [FR-10](SPEC.md#fr-10-projects-backups-and-moving-work-between-computers-v11) and [§6.6](SPEC.md#66-project-archive-beanmachine).
+Purpose: the student works on two computers in alternate weeks. A project moves between them as
+one file, and automatic backups guard against a forgotten USB stick or a damaged file.
+
+| # | Issue | Labels | Spec | Depends |
+|---|---|---|---|---|
+| 7.1 | **Project model and workspace layout.** `ProjectLibrary` (list, create, rename, delete to `Trash/`), `project.json` (id, name, last used, recent and last network), per-project `Workspace`; app root with `Projects/`, `Backups/`, `Trash/`, `logs/`. | app, must, M | FR-100–FR-102, §9 | — |
+| 7.2 | **Project archive writer and reader.** §6.6 ZIP + manifest, SHA-256 fingerprint, temp-file-then-rename, damaged and newer-version checks; `BackupService` (keep 5, skip if unchanged). | app, must, M | FR-104, FR-105, FR-110, §6.6 | 7.1 |
+| 7.3 | **Import merge service.** Match by id then name; history-prefix network merge with "(other computer)" copies; CSV row merge; detail-file and dataset merge with id remap; "before import" backup; summary report. | app, must, L | FR-106–FR-108 | 7.2 |
+| 7.4 | **v1.0 → v1.1 upgrade.** Detect top-level v1.0 content, back it up, move it into a named project; safe on failure. | app, gui, must, S | FR-103 | 7.1, 7.2 |
+| 7.5 | **Project screen and switching.** Startup screen (create, open, rename, delete); toolbar project name; Switch project; per-project recent networks; rebuilds the app context for the chosen project. | gui, must, M | FR-100–FR-102 | 7.1 |
+| 7.6 | **Export, import and backup UI.** Take my work with me… / Bring in work…; backup on close, switch and create with a "Backing up…" dialog; import summary dialog; Settings backups folder and Open backups folder button. | gui, must, M | FR-104–FR-109 | 7.2, 7.3, 7.5 |
+| 7.7 | **Docs.** USER_GUIDE: projects, taking work to the other computer, finding and emailing a backup (Finder and File Explorer steps), new screenshots; ARCHITECTURE; README. | docs, must, S | §10.2-5 | 7.5, 7.6 |
+| 7.8 | **v1.1 acceptance and release.** Round trip between two sandbox homes (export → import, diverged edits → "(other computer)", backup rotation, v1.0 upgrade) driven through the GUI; owner merges to `main`; tag `v1.1.0`. | infra, must, S | FR-10 | all above |
+
+---
+
 ## Totals
 
 | Tier | Issues | Rough effort (Claude implementing, owner reviewing) |
@@ -162,7 +183,8 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 | Alpha (M0–M4) | 24 | ~5–7 days |
 | Beta (M5) | 8 | ~4–6 days |
 | v1.0 (M6) | 8 | after beta |
-| **Total** | **40** | |
+| v1.1 (M7) | 8 | ~3–4 days |
+| **Total** | **48** | |
 
 The main schedule risks are cross-OS installer problems (which can only be tested through CI),
 time spent hand-testing the GUI, and review turnaround. If the alpha slips, the beta items to
