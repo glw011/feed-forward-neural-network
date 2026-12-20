@@ -11,11 +11,11 @@
 
 ## 1. Purpose
 
-Bean Machine is a desktop application that lets a 4th-grade student design, train, and test simple
-feed-forward neural networks on the MNIST handwritten-digit dataset, then export the results
-for graphing in Excel.
+Bean Machine is a desktop application that lets elementary-school students easily configure, train,
+and test simple feed-forward neural networks on the MNIST handwritten-digit dataset, then export the
+results for graphing in Excel.
 
-It supports one specific science-fair experiment:
+It is designed around a classroom-style experiment, the app's main example:
 
 > **Question:** If a neural network has more hidden layers, does it always get better at reading
 > handwritten digits? If not, at what point does it start getting worse?
@@ -208,7 +208,7 @@ Each requirement has an ID that GitHub issues will reference. Acceptance criteri
 | FR-93 | MUST | **Import custom dataset:** from Settings or the dataset picker. Supported formats: MNIST-style CSV (label first, then pixel values 0–255) and IDX image/label file pairs (gz or raw). On import, the student names the dataset, chooses its role (training/test), and optionally enters image width × height. The file is copied into `workspace/datasets/` and its metadata recorded. |
 | FR-94 | MUST | Dataset validation: consistent row lengths, labels in range, at least 1 sample. Errors report the line or record number. A dataset can only be used with networks whose input/output sizes match it; others are greyed out with the reason shown. |
 | FR-95 | MUST | **Settings:** Advanced mode on/off ([FR-15](#fr-1-home-screen--navigation)), workspace location (with a **Move workspace** helper), auto-append results log on/off, UI font size (Normal / Large), light/dark theme. |
-| FR-96 | MUST | **Help:** every input and button that uses a technical term has a tooltip written at a 4th-grade reading level. A **Glossary** screen explains at least: neural network, neuron, layer, hidden layer, input/output layer, weight, bias, training, epoch, batch, learning rate, accuracy, trial, seed, dataset, training vs. testing data, overfitting. Text lives in a resource bundle, not in code. |
+| FR-96 | MUST | **Help:** every input and button that uses a technical term has a tooltip written at an elementary-school reading level. A **Glossary** screen explains at least: neural network, neuron, layer, hidden layer, input/output layer, weight, bias, training, epoch, batch, learning rate, accuracy, trial, seed, dataset, training vs. testing data, overfitting. Text lives in a resource bundle, not in code. |
 | FR-97 | MUST | **About** screen: app name and version, plus MNIST attribution and its license (CC BY-SA 3.0). |
 | FR-98 | MUST | Friendly errors: no stack traces in dialogs. Each error message says what happened and what to do. Full details go to a log file in the workspace `logs/` folder. |
 
@@ -379,7 +379,7 @@ An issue is done when **all** of the following are true:
 3. `./gradlew build` passes in CI on all three operating systems.
 4. New logic has automated tests (UI-only changes are exempt but must update the manual checklist).
 5. No new compiler warnings. No leftover TODOs without a linked issue.
-6. User-visible text comes from the resource bundle, and tooltips are written at a 4th-grade reading level.
+6. User-visible text comes from the resource bundle, and tooltips are written at an elementary-school reading level.
 7. Docs are updated if behaviour, formats, or architecture changed (SPEC, ARCHITECTURE, README, USER_GUIDE).
 
 ### 10.2 For the v1.0 release
