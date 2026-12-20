@@ -6,7 +6,8 @@ A desktop app called **Bean Machine** for designing, training, and testing simpl
 feed-forward neural networks on the [MNIST](https://en.wikipedia.org/wiki/MNIST_database)
 handwritten-digit dataset.
 
-It was built for an elementary-school science-fair experiment:
+It is built so elementary-school students can explore neural networks hands-on, with no
+programming. Its main example experiment:
 
 > **Does a neural network always get better at reading handwritten digits when it has more
 > hidden layers? If not, where does it start getting worse?**

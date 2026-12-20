@@ -4,15 +4,14 @@
 |---|---|
 | **Status** | Approved in outline. Tiers and branching updated 2026-12-13. |
 | **Spec / design** | [SPEC.md](SPEC.md) · [ARCHITECTURE.md](ARCHITECTURE.md) |
-| **Hard deadline** | Science fair, about 4 weeks from 2026-12-13 |
 
 The work ships in **three tiers** so the student can start experimenting as early as possible:
 
 | Tier | Target | Version | Delivers | Milestones |
 |---|---|---|---|---|
 | **Alpha** | end of week 1 | `v0.1.0-alpha` | The full experiment loop: create networks (incl. per-layer sizes), train with repeated trials, test, auto-logged results CSVs. Runnable jar on the Linux machine. | M0–M4 |
-| **Beta** (fair build) | end of week 2 | `v0.2.0-beta` | Mistake image viewer, Try It drawing, Advanced training-settings editor, detail and learning-curve exports, Settings/About, tooltips and glossary, installers, user guide. | M5 |
-| **v1.0** | after the fair | `v1.0.0` | Custom dataset import, weights CSV import/export, confusion grid, legacy CLI compile fix, UX polish, full acceptance run. Completes SPEC §10.2. | M6 |
+| **Beta** | end of week 2 | `v0.2.0-beta` | Mistake image viewer, Try It drawing, Advanced training-settings editor, detail and learning-curve exports, Settings/About, tooltips and glossary, installers, user guide. | M5 |
+| **v1.0** | after beta | `v1.0.0` | Custom dataset import, weights CSV import/export, confusion grid, legacy CLI compile fix, UX polish, full acceptance run. Completes SPEC §10.2. | M6 |
 
 The spec is unchanged. Tiers only decide *when* each requirement is delivered; SPEC §10.2
 (v1.0 done) still requires every MUST.
@@ -41,7 +40,7 @@ cc/<issue#>-<slug>   e.g. cc/7-gradient-check
 
 ### Repository privacy
 
-The repository is public (it will be cited in the project and may be reviewed by teachers). Docs,
+The repository is public (it may be read by students, parents and teachers). Docs,
 issues, PRs, commits, and test fixtures use generic wording ("the student") and contain no personal details.
 
 ### GitHub organization
@@ -56,7 +55,7 @@ issues, PRs, commits, and test fixtures use generic wording ("the student") and 
 
 ```
 M0 ──► M1 Engine ─┐
-  └──► M2 Data ───┴─► M3 Services ──► M4 GUI core ══► ALPHA ──► M5 Beta ══► BETA (fair build) ──► M6 ══► v1.0
+  └──► M2 Data ───┴─► M3 Services ──► M4 GUI core ══► ALPHA ──► M5 Beta ══► BETA ──► M6 ══► v1.0
 ```
 
 M1 and M2 can be worked in parallel. Inside each milestone, most issues depend only on the first one.
@@ -119,7 +118,7 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 
 ---
 
-# BETA, the fair build (target: end of week 2)
+# BETA (target: end of week 2)
 
 ## M5 · Beta
 
@@ -130,7 +129,7 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 | 5.1 | **Digit image viewer.** `DigitRenderer` + `GrayscaleRenderer`, thumbnail grid, detail view with confidence bars, prev/next + arrow keys, filters, "show correct instead", disabled state for datasets without an image shape. | gui, must, L | FR-70–73 | 4.7 |
 | 5.3 | **Try It tab.** Includes the `InferenceService` + MNIST-style preprocessing (unit-tested), `DrawingCanvas`, Clear, live guess + confidence bars, 28×28 preview. | app, gui, must, M | FR-80–82 | 4.4 |
 | 5.6 | **Settings & About screens.** Advanced mode, workspace location + Move, auto-append toggle, font size, theme, remembered window/last network, About with MNIST attribution. | gui, must, M | FR-95, FR-97, UX-7 | 4.1 |
-| 5.7 | **Help: tooltips + glossary.** All tooltip and glossary text at a 4th-grade level in `messages.properties`; Glossary screen; review pass with the student. | gui, docs, must, M | FR-96 | 4.3–4.8, 5.1, 5.3 |
+| 5.7 | **Help: tooltips + glossary.** All tooltip and glossary text at an elementary-school level in `messages.properties`; Glossary screen; review pass with the student. | gui, docs, must, M | FR-96 | 4.3–4.8, 5.1, 5.3 |
 | 6.1 | **Packaging & release pipeline.** Fat jar; jpackage installers (`.deb`, `.msi`, `.dmg`) named and versioned from `app.properties`; `release.yml` on `v*` tags attaches the files to a GitHub Release. | infra, must, L | NF-4, §9 | 0.3, 4.1 |
 | 6.3 | **User guide.** `docs/USER_GUIDE.md`, illustrated and kid-friendly, written around the experiment; README release/rename instructions. | docs, must, M | §10.2-5 | 5.1, 5.3 |
 
@@ -139,7 +138,7 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 
 ---
 
-# v1.0 (after the fair)
+# v1.0 (after beta)
 
 ## M6 · v1.0
 
@@ -162,7 +161,7 @@ M1 and M2 can be worked in parallel. Inside each milestone, most issues depend o
 |---|---|---|
 | Alpha (M0–M4) | 24 | ~5–7 days |
 | Beta (M5) | 8 | ~4–6 days |
-| v1.0 (M6) | 8 | after the fair |
+| v1.0 (M6) | 8 | after beta |
 | **Total** | **40** | |
 
 The main schedule risks are cross-OS installer problems (which can only be tested through CI),
